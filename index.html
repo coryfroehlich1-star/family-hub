@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#101114">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Family Hub">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Family Hub</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#101114 radial-gradient(120% 70% at 0 0,#262a33,transparent 60%) fixed;color:#edeef0;font:16px/1.45 -apple-system,system-ui,sans-serif;
+ padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+main{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+h1{font-size:28px;margin:0;color:#fff;letter-spacing:-.02em}h2{font-size:15px;margin:10px 4px 0;color:#ffb0b2}h3{font-size:16px;margin:0 0 4px;color:#fff}
+p{margin:6px 0}.dim{color:#a9afb8;font-size:13px}
+.card,summary,button.row{background:linear-gradient(135deg,#2c2e36,#1c1d22 45%,#17181c);border:1px solid #ffffff1c;border-radius:20px;padding:16px 18px;box-shadow:0 8px 20px #0006}
+button{font:inherit;color:#fff;border:0;cursor:pointer;background:#33353d;border-radius:99px;padding:11px 20px;min-height:44px}
+button.light{background:#e3e3e6;color:#141518;font-weight:600}
+button.row{display:flex;align-items:center;gap:10px;text-align:left;width:100%;border-radius:20px}
+button.row span{flex:1}button.row b{display:block;font-size:17px}button.row small{color:#a9afb8}
+button.sos{background:#b8363c;border-radius:22px;padding:22px;font-size:22px;font-weight:600}
+.calls{display:flex;gap:10px}.calls a{flex:1;text-decoration:none;color:#fff;border-radius:22px;padding:14px;background:#2b2d33}
+.calls a:first-child{background:#b8363c}.calls b{display:block;font-size:22px}.calls a:first-child b{font-size:30px}.calls a:last-child b{font-size:18px;white-space:nowrap;line-height:2.4}
+details summary{list-style:none;cursor:pointer;font-weight:600;font-size:17px;color:#fff}summary::-webkit-details-marker{display:none}
+details[open] summary{margin-bottom:10px}
+label.f{display:block;font-size:13px;color:#a9afb8}input[type=text],input[type=password],textarea{width:100%;margin-top:4px;background:#17181c;color:#fff;border:1px solid #ffffff26;border-radius:14px;padding:13px;font:inherit}
+textarea{min-height:260px}
+label.tick{display:flex;gap:10px;padding:8px 0}label.tick input{width:20px;height:20px;flex:none}input:checked+span{color:#a9afb8;text-decoration:line-through}
+a.tel{display:inline-block;color:#141518;background:#e3e3e6;border-radius:99px;padding:8px 16px;text-decoration:none;font-weight:600;margin:4px 0}
+.banner{background:#17463a;border-radius:22px;padding:18px;text-align:center;color:#fff}.banner b{display:block;font-size:30px}.banner i{display:block;font-style:normal;color:#f0d595;font-size:12px;font-weight:600;letter-spacing:.12em}
+img.map{width:100%;border-radius:14px;display:block}
+.full{position:fixed;inset:0;background:#0c0d0f;overflow:auto;z-index:9;padding-top:env(safe-area-inset-top)}
+.full img{width:300%;max-width:none}.full button{position:fixed;right:14px;top:calc(env(safe-area-inset-top) + 12px)}
+.top{display:flex;align-items:center;gap:12px}.top h1{font-size:22px;flex:1}
+</style></head><body><main id="app"></main><script src="app.js"></script></body></html>
