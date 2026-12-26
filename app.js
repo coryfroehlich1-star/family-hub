@@ -117,6 +117,7 @@ function home() {
     el('div', { className: 'top' }, el('div', { style: 'flex:1' }, h('h1', 'Family Hub'), me.name && p('Hello, ' + me.name, 'dim')), temp),
     button('Emergency', () => show('emergency'), 'sos'),
     row('Family emergency plan', 'When to come and how to find us', 'plan'),
+    row('Supplies', 'What we have and still need', 'supplies'),
     row('Maps', 'Saved on this phone', 'maps'),
     row('My details', me.home || 'Name, address and contacts', 'setup'));
   weather(temp);
@@ -135,6 +136,17 @@ function maps() {
       document.body.append(full);
     },
   })));
+}
+function supplies() {
+  const s = data.supplies;
+  const list = items => items.map(t => p(t));
+  const fold = group => el('details', {}, h('summary', group[0]), card(...list(group.slice(1))));
+  return [p(`For ${s.people} people for ${s.days} days, as of ${s.asOf}.`, 'dim'),
+    ...s.levels.map(l => card(h('h3', l.label + ': ' + l.days + ' days'), p(`${l.have} of ${l.need} ${l.unit}`),
+      el('div', { className: 'bar' }, el('i', { style: `width:${Math.max(1, l.part * 100)}%` })), p(`${l.short} ${l.unit} short`, 'dim'))),
+    h('h2', 'Still need'), ...s.need.map(g => card(h('h3', g[0]), ...list(g.slice(1)))),
+    h('h2', 'What we have'), ...s.have.map(fold),
+    card(h('h3', 'About these numbers'), ...s.notes.map(t => p(t, 'dim')))];
 }
 function lines(c) {
   const ticks = store.get('ticks', {});
@@ -166,9 +178,18 @@ function myContacts() {
     return [p(line), number && el('a', { className: 'tel', href: 'tel:' + number.replace(/[^\d+]/g, ''), textContent: 'Call ' + number })];
   });
 }
+// Opens a group text that is already written. Nothing is sent until Send is tapped.
+function textFamily() {
+  const numbers = store.get('me').people.map(line => (line.match(/\+?[\d(][\d\s().-]{8,}\d/) || [''])[0].replace(/[^\d+]/g, '')).filter(Boolean);
+  if (!numbers.length) return p('Add phone numbers under My details to text your family from here.', 'dim');
+  const body = encodeURIComponent('Emergency. I’m heading to ' + data.meetingPlace + '.');
+  const apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+  const href = apple ? `sms:/open?addresses=${numbers.join(',')}&body=${body}` : `sms:${numbers.join(',')}?body=${body}`;
+  return el('a', { className: 'send', href, textContent: 'Text my family' });
+}
 function emergency() {
   const fold = (title, kids) => el('details', {}, h('summary', title), card(...kids.filter(Boolean)));
-  return [calls(), ...data.sections.flatMap(([heading, ids]) => [h('h2', heading), ...ids.map(id => {
+  return [calls(), textFamily(), ...data.sections.flatMap(([heading, ids]) => [h('h2', heading), ...ids.map(id => {
     if (id === 'me') return fold('Emergency contacts', myContacts());
     if (id === 'flyer') return el('details', {}, h('summary', 'Family Emergency Plan'), el('div', { style: 'display:flex;flex-direction:column;gap:12px' }, ...plan()));
     if (id === 'maps') return el('details', {}, h('summary', 'Maps'), el('div', { style: 'display:flex;flex-direction:column;gap:12px' }, ...maps()));
@@ -182,6 +203,7 @@ function show(next) {
   if (page === 'setup') setup();
   else if (page === 'home') home();
   else if (page === 'plan') app.replaceChildren(header('Family plan'), ...plan());
+  else if (page === 'supplies') app.replaceChildren(header('Supplies'), ...supplies());
   else if (page === 'maps') app.replaceChildren(header('Maps'), ...maps());
   else app.replaceChildren(header('Emergency'), ...emergency());
   window.scrollTo(0, 0);
