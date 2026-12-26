@@ -1,6 +1,6 @@
 'use strict';
 const app = document.getElementById('app');
-let data = null, page = 'home', back = null;
+let data = null, page = 'home', familyKey = null;
 
 const store = {
   get(k, d) { try { const v = localStorage.getItem('fh.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
@@ -27,6 +27,7 @@ const calls = () => el('div', { className: 'calls' },
 const locked = () => fetch('data.json').then(r => r.json());
 
 async function open(rawKey, box) {
+  familyKey = rawKey;
   const key = await crypto.subtle.importKey('raw', rawKey, 'AES-GCM', false, ['decrypt']);
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(box.iv) }, key, bytes(box.data));
   return JSON.parse(new TextDecoder().decode(plain));
@@ -190,7 +191,8 @@ function home() {
     row('Family emergency plan', 'When to come and how to find us', 'plan'),
     row('Supplies', 'What we have and still need', 'supplies'),
     row('Maps', 'Saved on this phone', 'maps'),
-    row('My details', me.home || 'Name, address and contacts', 'setup'));
+    row('My details', me.home || 'Name, address and contacts', 'setup'),
+    button('Owner sign-in', () => show(owner ? 'edit' : 'owner')));
   weather(temp);
 }
 const header = title => el('div', { className: 'top' }, button('‹ Home', () => show('home')), h('h1', title));
@@ -271,7 +273,8 @@ function emergency() {
 
 function show(next) {
   page = next;
-  if (page === 'setup') setup();
+  if (page === 'owner' || page.startsWith('edit')) ownerScreen(page);
+  else if (page === 'setup') setup();
   else if (page === 'home') home();
   else if (page === 'plan') app.replaceChildren(header('Family plan'), ...plan());
   else if (page === 'supplies') app.replaceChildren(header('Supplies'), ...supplies());

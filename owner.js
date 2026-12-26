@@ -1,0 +1,204 @@
+'use strict';
+/* Owner screens: the two owners edit supplies and the family plan, then publish for everyone.
+   The GitHub key stays on the owner's phone, locked with the owner passcode. */
+const REPO = location.hostname.split('.')[0] + '/family-hub';
+const BRANCH = 'gh-pages';
+let owner = null;   // { token } while signed in
+
+async function github(path, options = {}) {
+  const r = await fetch(`https://api.github.com/repos/${REPO}${path}`, {
+    ...options, cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + owner.token, Accept: 'application/vnd.github+json', ...(options.headers || {}) },
+  });
+  if (!r.ok) throw Object.assign(new Error('github ' + r.status), { status: r.status });
+  return r;
+}
+async function ownerSecret(code) {
+  const box = { salt: data.owner.salt, iterations: data.owner.iterations };
+  return derive(code, box);
+}
+async function signIn(code, pasted) {
+  const secret = await ownerSecret(code);
+  const check = b64(await crypto.subtle.digest('SHA-256', secret));
+  if (check !== data.owner.check) throw new Error('passcode');
+  const key = await crypto.subtle.importKey('raw', secret, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  const saved = store.get('owner');
+  let token = pasted;
+  if (!token) {
+    if (!saved) throw new Error('nokey');
+    token = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(saved.iv) }, key, bytes(saved.token)));
+  }
+  owner = { token };
+  try {
+    const repo = await (await github('')).json();
+    if (!repo.permissions || !repo.permissions.push) throw new Error('readonly');
+  } catch (e) { owner = null; throw e; }
+  const iv = random(12);
+  store.set('owner', { iv: b64(iv), token: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(token))) });
+}
+
+function ownerSignIn() {
+  const code = el('input', { type: 'password', autocomplete: 'off', autocapitalize: 'none' });
+  const token = el('input', { type: 'password', autocomplete: 'off', placeholder: store.get('owner') ? 'Saved on this phone' : 'Paste the key' });
+  const note = p('', 'dim');
+  const go = async () => {
+    note.textContent = 'Checking…';
+    try { await signIn(code.value, token.value.trim()); show('edit'); }
+    catch (e) {
+      note.textContent = e.message === 'passcode' ? 'That owner passcode isn’t right.'
+        : e.message === 'nokey' ? 'Paste the GitHub key the first time on this phone.'
+        : e.status === 401 || e.status === 404 || e.message === 'readonly' ? 'That GitHub key can’t change this site. Check it, or paste a new one.'
+        : 'Couldn’t reach GitHub. You need internet to sign in.';
+    }
+  };
+  app.replaceChildren(header('Owner sign-in'), p('Only for the two people who keep this up to date.', 'dim'),
+    card(el('label', { className: 'f' }, 'Owner passcode', code), el('p', {}),
+      el('label', { className: 'f' }, 'GitHub key (first time on this phone)', token), el('p', {}), button('Sign in', go, 'light'), note));
+}
+
+// ---- the draft ----
+// Only the parts an owner changed are kept, so two owners editing different parts don't undo each other.
+const draft = () => store.get('draft', {});
+function section(key, from = data) {
+  const [kind, name] = key.split(':');
+  if (kind === 'have' || kind === 'need') return (from.supplies[kind].find(g => g[0] === name) || [name]).slice(1);
+  if (kind === 'level') return [from.supplies.levels[+name].have];
+  if (name === 'intro') return [from.flyer.intro];
+  return from.flyer.sections[+name].slice(1);
+}
+const current = key => draft()[key] ?? section(key);
+function change(key, lines) {
+  const d = draft();
+  if (JSON.stringify(lines) === JSON.stringify(section(key))) delete d[key]; else d[key] = lines;
+  store.set('draft', d);
+}
+function label(key) {
+  const [kind, name] = key.split(':');
+  if (kind === 'have') return name;
+  if (kind === 'need') return 'Still need: ' + name;
+  if (kind === 'level') return data.supplies.levels[+name].label + ' on hand';
+  return name === 'intro' ? 'Family plan: opening' : 'Family plan: ' + data.flyer.sections[+name][0];
+}
+const number = s => parseFloat(String(s).replace(/,/g, ''));
+function applyDraft(target) {
+  for (const [key, lines] of Object.entries(draft())) {
+    const [kind, name] = key.split(':');
+    if (kind === 'have' || kind === 'need') {
+      const i = target.supplies[kind].findIndex(g => g[0] === name);
+      if (i >= 0) target.supplies[kind][i] = [name, ...lines]; else target.supplies[kind].push([name, ...lines]);
+    } else if (kind === 'level') {
+      const l = target.supplies.levels[+name], have = number(lines[0]), need = number(l.need);
+      l.have = have.toLocaleString('en-US');
+      l.part = Math.min(1, have / need);
+      l.days = String(Math.round(have / need * number(target.supplies.days) * 10) / 10);
+      l.short = Math.max(0, Math.round(need - have)).toLocaleString('en-US');
+    } else if (name === 'intro') target.flyer.intro = lines.join(' ');
+    else target.flyer.sections[+name] = [target.flyer.sections[+name][0], ...lines];
+  }
+  if (Object.keys(draft()).some(k => !k.startsWith('flyer'))) target.supplies.asOf = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  target.published = new Date().toISOString();
+  return target;
+}
+
+// ---- publishing ----
+async function latest() {
+  const { sha } = await (await github(`/contents/data.json?ref=${BRANCH}`)).json();
+  const box = await (await github(`/git/blobs/${sha}`, { headers: { Accept: 'application/vnd.github.raw+json' } })).json();
+  return { sha, box };
+}
+async function publish() {
+  const { sha, box } = await latest();
+  const next = applyDraft(await open(familyKey, box));
+  const key = await crypto.subtle.importKey('raw', familyKey, 'AES-GCM', false, ['encrypt']);
+  const iv = random(12);
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(next))));
+  let text = '';
+  for (let i = 0; i < sealed.length; i += 0x8000) text += String.fromCharCode(...sealed.subarray(i, i + 0x8000));
+  const file = JSON.stringify({ salt: box.salt, iterations: box.iterations, iv: b64(iv), data: btoa(text) });
+  await github('/contents/data.json', { method: 'PUT', body: JSON.stringify({ message: 'Owner update', sha, branch: BRANCH, content: btoa(file) }) });
+  data = next;
+  store.set('draft', {});
+}
+/** Signed-in owners start from what is published now, not from this phone's saved copy. */
+async function refresh() {
+  try { data = await open(familyKey, (await latest()).box); return true; } catch { return false; }
+}
+
+// ---- screens ----
+const link = (title, note, to) => row(title, note, to);
+function editMenu() {
+  const changes = Object.keys(draft());
+  const note = p('', 'dim');
+  const send = el('button', { type: 'button', className: 'light', textContent: 'Publish to everyone', style: 'width:100%', disabled: !changes.length });
+  send.onclick = async () => {
+    send.disabled = true; note.textContent = 'Publishing…';
+    try { await publish(); show('edit'); app.append(card(p('Published. Others get it the next time they open with internet. It can take a few minutes.'))); }
+    catch (e) {
+      send.disabled = false;
+      note.textContent = e.status === 409 ? 'The other owner just published. Tap Publish again.' : 'Not published. Check your internet and try again. Your changes are saved.';
+    }
+  };
+  app.replaceChildren(header('Edit'), p('Changes stay on your phone until you publish.', 'dim'),
+    link('What we have', 'Add, change or remove supplies', 'edit/have'),
+    link('Still need', 'Check things off as we get them', 'edit/need'),
+    link('Family plan', 'Change the wording or directions', 'edit/flyer'),
+    card(h('h3', changes.length ? `${changes.length} ${changes.length === 1 ? 'change' : 'changes'} not published` : 'Nothing to publish'),
+      ...changes.map(k => p(label(k), 'dim')), send, note,
+      data.published && p('Last published ' + new Date(data.published).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), 'dim'),
+      changes.length && button('Throw away my changes', () => { if (confirm('Throw away your unpublished changes?')) { store.set('draft', {}); show('edit'); } })));
+}
+const back2 = (title, to) => el('div', { className: 'top' }, button('‹ Back', () => show(to)), h('h1', title));
+
+function pick(kind) {
+  const groups = data.supplies[kind];
+  const totals = kind === 'have' ? data.supplies.levels.map((l, i) => {
+    const input = el('input', { type: 'text', inputMode: 'decimal', value: current('level:' + i)[0] });
+    input.onchange = () => { if (number(input.value) >= 0) change('level:' + i, [input.value.trim()]); else input.value = current('level:' + i)[0]; };
+    return el('label', { className: 'f' }, `${l.label} on hand, ${l.unit}`, input);
+  }) : [];
+  app.replaceChildren(back2(kind === 'have' ? 'What we have' : 'Still need', 'edit'),
+    ...groups.map(g => link(g[0], current(kind + ':' + g[0]).length + ' items', `edit/${kind}:${g[0]}`)),
+    ...(totals.length ? [card(h('h3', 'Totals'), p('These drive the days of water and food.', 'dim'), ...totals)] : []));
+}
+function editList(key) {
+  const [kind] = key.split(':');
+  const lines = current(key);
+  const split = line => { const i = line.indexOf(': '); return kind === 'have' && i > 0 ? [line.slice(0, i), line.slice(i + 2)] : [line, '']; };
+  const join = (name, amount) => amount ? `${name}: ${amount}` : name;
+  const save = next => { change(key, next); show('edit/' + key); };
+  const rows = lines.map((line, i) => {
+    const [name, amount] = split(line);
+    const box = el('div', { style: 'display:flex;gap:8px;align-items:center;padding:6px 0' });
+    const view = () => box.replaceChildren(el('span', { style: 'flex:1' }, name, amount && el('div', { className: 'dim', textContent: amount })), button('Edit', edit));
+    const edit = () => {
+      const a = el('input', { type: 'text', value: name }), b = kind === 'have' ? el('input', { type: 'text', value: amount, placeholder: 'How much' }) : null;
+      box.replaceChildren(el('div', { style: 'flex:1;display:flex;flex-direction:column;gap:6px' }, a, b,
+        el('div', { style: 'display:flex;gap:8px' },
+          button('Save', () => { if (a.value.trim()) save(lines.map((l, n) => n === i ? join(a.value.trim(), b ? b.value.trim() : '') : l)); }, 'light'),
+          button(kind === 'need' ? 'Got it' : 'Remove', () => save(lines.filter((_, n) => n !== i))))));
+    };
+    view();
+    return box;
+  });
+  const a = el('input', { type: 'text', placeholder: 'Name' }), b = kind === 'have' ? el('input', { type: 'text', placeholder: 'Amount' }) : null;
+  app.replaceChildren(back2(key.slice(key.indexOf(':') + 1), 'edit/' + kind), card(...rows),
+    card(el('label', { className: 'f' }, 'New item', a), b && el('p', {}), b && el('label', { className: 'f' }, 'How much', b), el('p', {}),
+      button('Add', () => { if (a.value.trim()) save([...lines, join(a.value.trim(), b ? b.value.trim() : '')]); }, 'light')));
+}
+function editPlan() {
+  const keys = ['flyer:intro', ...data.flyer.sections.map((_, i) => 'flyer:' + i)];
+  app.replaceChildren(back2('Family plan', 'edit'), p('One paragraph or step per line. It saves as you type.', 'dim'),
+    ...keys.map((key, i) => {
+      const box = el('textarea', { value: current(key).join('\n') });
+      box.oninput = () => change(key, box.value.split('\n').map(s => s.trim()).filter(Boolean));
+      return card(h('h3', i ? data.flyer.sections[i - 1][0] : 'Opening'), box);
+    }));
+}
+function ownerScreen(next) {
+  if (next === 'owner' || !owner) return ownerSignIn();
+  const what = next.slice(5);
+  if (!what) editMenu();
+  else if (what === 'have' || what === 'need') pick(what);
+  else if (what === 'flyer') editPlan();
+  else editList(what);
+}
