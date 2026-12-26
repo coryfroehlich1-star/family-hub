@@ -45,13 +45,82 @@ function lockScreen(message) {
     try {
       const box = await locked(), key = await derive(code.value, box);
       data = await open(key, box);
-      store.set('key', b64(key));
+      // With Face ID on, the key is only kept in its locked form.
+      if (!store.get('bio')?.key) store.set('key', b64(key));
       show(store.get('me') ? 'home' : 'setup');
     } catch { note.textContent = 'That code didn’t open it. Check the spelling and try again.'; }
   };
   code.onkeydown = e => { if (e.key === 'Enter') go(); };
   app.replaceChildren(h('h1', 'Family Hub'), calls(),
     card(el('label', { className: 'f' }, 'Family passcode', code), el('p', {}, button('Open', go, 'light')), note));
+}
+
+// ---- Face ID / fingerprint ----
+const random = n => crypto.getRandomValues(new Uint8Array(n));
+const prfSalt = new TextEncoder().encode('family-hub-unlock');
+const canBio = async () => !!window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false);
+const ask = id => navigator.credentials.get({ publicKey: {
+  challenge: random(32), userVerification: 'required', timeout: 60000,
+  allowCredentials: [{ type: 'public-key', id: bytes(id), transports: ['internal'] }],
+  extensions: { prf: { eval: { first: prfSalt } } } } });
+const secretFrom = cred => (cred.getClientExtensionResults().prf || {}).results?.first;
+const aes = (raw, use) => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, [use]);
+
+async function bioOn() {
+  const made = await navigator.credentials.create({ publicKey: {
+    challenge: random(32), rp: { name: 'Family Hub' }, user: { id: random(16), name: 'Family Hub', displayName: 'Family Hub' },
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+    authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+    extensions: { prf: { eval: { first: prfSalt } } }, timeout: 60000 } });
+  const bio = { id: b64(made.rawId) };
+  let secret = secretFrom(made);
+  if (!secret && made.getClientExtensionResults().prf?.enabled) secret = secretFrom(await ask(bio.id));
+  // Where the phone supports it, the saved key is itself locked by the fingerprint or face.
+  if (secret) {
+    const iv = random(12);
+    bio.iv = b64(iv);
+    bio.key = b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(secret, 'encrypt'), bytes(store.get('key'))));
+    store.set('key', null);
+  }
+  store.set('bio', bio);
+}
+async function bioOff() {
+  // Turning it off needs the key back, so it asks once more.
+  const bio = store.get('bio');
+  if (bio.key) store.set('key', b64(await bioKey(bio)));
+  else await ask(bio.id);
+  store.set('bio', null);
+}
+async function bioKey(bio) {
+  const cred = await ask(bio.id);
+  if (!bio.key) return bytes(store.get('key'));
+  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(bio.iv) }, await aes(secretFrom(cred), 'decrypt'), bytes(bio.key));
+}
+function bioScreen() {
+  const note = p('', 'dim');
+  const go = async () => {
+    note.textContent = '';
+    try {
+      const bio = store.get('bio');
+      data = await open(await bioKey(bio), await locked());
+      show(store.get('me') ? 'home' : 'setup');
+    } catch { note.textContent = 'That didn’t unlock it. Try again, or use the passcode.'; }
+  };
+  app.replaceChildren(h('h1', 'Family Hub'), calls(),
+    card(el('div', { style: 'display:flex;flex-direction:column;gap:10px' },
+      button('Unlock with Face ID or fingerprint', go, 'light'), button('Use passcode instead', () => lockScreen()), note)));
+}
+function bioCard() {
+  const slot = el('div', {});
+  canBio().then(yes => {
+    if (!yes || store.get('bio') || store.get('bioNo')) return;
+    const note = p('', 'dim');
+    slot.append(card(h('h3', 'Open with Face ID or fingerprint?'),
+      el('div', { style: 'display:flex;gap:8px;margin-top:8px' },
+        button('Turn on', async () => { try { await bioOn(); slot.replaceChildren(card(p('Turned on.'))); } catch { note.textContent = 'It wasn’t turned on. You can try again.'; } }, 'light'),
+        button('Not now', () => { store.set('bioNo', true); slot.replaceChildren(); })), note));
+  });
+  return slot;
 }
 
 // ---- setup ----
@@ -79,7 +148,8 @@ function setup() {
       store.set('me', { name: name.value.trim(), home: home.value.trim(), town: town.value.trim(), people: people.map(i => i.value.trim()).filter(Boolean) });
       if (town.value.trim() !== me.town) store.set('place', null);
       show('home');
-    }, 'light'));
+    }, 'light'),
+    store.get('bio') && button('Turn off Face ID or fingerprint', async e => { try { await bioOff(); e.target.remove(); } catch {} }));
 }
 
 // ---- weather ----
@@ -116,6 +186,7 @@ function home() {
   app.replaceChildren(
     el('div', { className: 'top' }, el('div', { style: 'flex:1' }, h('h1', 'Family Hub'), me.name && p('Hello, ' + me.name, 'dim')), temp),
     button('Emergency', () => show('emergency'), 'sos'),
+    bioCard(),
     row('Family emergency plan', 'When to come and how to find us', 'plan'),
     row('Supplies', 'What we have and still need', 'supplies'),
     row('Maps', 'Saved on this phone', 'maps'),
@@ -212,6 +283,13 @@ function show(next) {
 (async function start() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  // Lock again after five minutes away.
+  let left = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) left = Date.now();
+    else if (left && store.get('bio') && Date.now() - left > 5 * 60000) location.reload();
+  });
+  if (store.get('bio')) return bioScreen();
   const saved = store.get('key');
   if (!saved) return lockScreen();
   try { data = await open(bytes(saved), await locked()); }
