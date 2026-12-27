@@ -209,6 +209,8 @@ function morePage() {
     row('Power is out', 'What to do', 'emergency/' + at('s-grid')),
     row('My medical card', 'Stays on your phone', 'card/medical'),
     row('My details', 'Your name, address and family numbers', 'setup'),
+    el('a', { className: 'send', href: smsHref([], `Here’s my photo for Family Hub. My name is ${store.get('me')?.name || ''}`.trim()), textContent: 'Send my photo' }),
+    p('Opens a text. Pick who keeps Family Hub up to date, attach your picture, then tap Send.', 'dim'),
     el('a', { className: 'send', href: 'tel:18002221222', textContent: 'Poison Help: 1-800-222-1222' }),
     sizeButton(),
     el('button', { type: 'button', className: 'quiet', onclick: () => show('captain'), textContent: 'Captains: open full version' })];
