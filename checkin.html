@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Check in</title>
+<style>body{margin:0;background:#0d0e12;color:#edeef0;font:20px system-ui,sans-serif;padding:20px;max-width:480px;margin:auto}h1{font-size:28px}button{display:block;width:100%;border:0;border-radius:24px;padding:34px 12px;margin-bottom:16px;font:800 28px system-ui,sans-serif;color:#fff;background:#356397}button.safe{background:#35704e}p{color:#c4c9d1}a{color:#ffb0b2;font-weight:700}</style></head>
+<body><main id="m"></main><p>Need help? <a href="tel:911">Call 911</a>.</p>
+<script>
+// Everything needed is in the part of the link after #, which never reaches a web server.
+const q = new URLSearchParams(location.hash.slice(1)), m = document.getElementById('m');
+const who = (q.get('who') || '').split(',').filter(Boolean);
+const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+function show(title, note, ...buttons) {
+  const h = document.createElement('h1'), p = document.createElement('p');
+  h.textContent = title; p.textContent = note || '';
+  m.replaceChildren(h, ...buttons.map(([text, cls, go]) => { const b = document.createElement('button'); b.textContent = text; b.className = cls; b.onclick = go; return b; }), p);
+}
+async function send(name, status) {
+  show('Sending…');
+  try {
+    const raw = unb64(q.get('k'));
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify({ n: name, s: status }))));
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
+    const topic = 'fh-' + [...hash.slice(0, 16)].map(x => x.toString(16).padStart(2, '0')).join('');
+    const r = await fetch('https://ntfy.sh/' + topic, { method: 'POST', body: b64(new Uint8Array([...iv, ...sealed])), signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw 0;
+    show('✓ Sent', (status === 'safe' ? 'Marked safe.' : 'Marked on your way.') + ' You can close this page.', ['Change my answer', '', () => ask(name)]);
+  } catch (e) {
+    show('Not sent', 'Check your signal and try again, or reply SAFE or OMW by text.', ['Try again', '', () => send(name, status)]);
+  }
+}
+function ask(name) { show(name + ', check in', '', ['I’m safe', 'safe', () => send(name, 'safe')], ['On my way', '', () => send(name, 'way')]); }
+function start() {
+  if (!q.get('k') || !who.length) return show('Check in', 'Open this from the link in the family text.');
+  if (who.length === 1) return ask(who[0]);
+  show('Who are you?', '', ...who.map(n => [n, '', () => ask(n)]));
+}
+start();
+</script></body></html>
