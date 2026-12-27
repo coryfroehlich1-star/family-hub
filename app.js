@@ -198,7 +198,7 @@ function easyHome() {
     el('a', { className: 'send help big', href: 'tel:911', textContent: 'Call 911' }),
     textFamily(true), callFirst(),
     el('button', { type: 'button', className: 'send nav big', onclick: () => show('go'), textContent: goGroup()[0] }),
-    outageButton(), askButton(),
+    cardsButton(), outageButton(), askButton(),
     button('More help', () => show('more'), 'more'),
     bioCard()));
 }
@@ -236,7 +236,7 @@ function home() {
     el('button', { type: 'button', className: 'tile', onclick: () => show('emergency/' + i) }, el('b', { textContent: name }), el('span', { textContent: about })));
   app.replaceChildren(
     el('div', { className: 'top' }, h('h1', 'Family Hub'), temp, offlineBadge()),
-    statusBox(), alertBanner(), calls(), outageButton(), askButton(), textFamily(), callFirst(),
+    statusBox(), alertBanner(), calls(), cardsButton(), outageButton(), askButton(), textFamily(), callFirst(),
     el('div', { className: 'tiles' }, ...tiles.filter(Boolean)),
     ...learnRows(),
     bioCard());
@@ -796,14 +796,182 @@ const doctor = [
     'Empty standing water where mosquitoes breed.',
     'Eat a mix: grains, protein, fruit and vegetables.'], 'Prevention and Nutrition'],
 ];
+// Step by step, shown to everyone under the short lines. Each entry: a heading, then its steps.
+const guides = {
+  'First things first': [
+    ['In the first 5 minutes', ['Stop. Take a few slow breaths before you do anything.', 'Look for what can hurt you now: fire, gas smell, rising water, downed wires, traffic.', 'Get yourself out of danger, then help others if it is safe.', 'Count everyone. Check who is hurt.', 'Call 911 if anyone is in danger.']],
+    ['In the first hour', ['Treat bleeding and breathing problems first.', 'Get everyone dry and out of wind, sun or cold.', 'Text your family captain: where you are, who is with you, who is hurt.', 'Turn on a radio for official instructions.', 'Fill clean containers with water while the tap still runs and is safe.']],
+    ['Stay or go', ['Stay if the house is safe and you have water, heat and needed medicine.', 'Go if officials say so, or you lack safe water, heat or medicine you cannot do without.', 'Decide early and in daylight. Waiting makes the trip harder.', 'Leave a note with the time, who is with you and which way you are going.']]],
+  'Water': [
+    ['How much you need', ['Drinking and cooking: at least 1 gallon per person per day.', 'More for heat, illness, pregnancy and nursing.', 'A person who is very thirsty with dark urine needs water now.']],
+    ['Where to find it at home', ['Water heater: turn off its power or gas, open a hot tap upstairs to let air in, then drain from the valve at the bottom into a clean container.', 'Pipes: open the highest tap, then draw from the lowest one.', 'Melted ice cubes and liquid in canned vegetables.', 'Do not drink water from radiators, water beds or swimming pools.']],
+    ['Make it safe by boiling', ['If cloudy, let it settle, then pour it through a clean cloth or coffee filter.', 'Bring to a rolling boil for 1 minute. Above 6,500 feet, 3 minutes.', 'Let it cool covered, then keep it in a clean closed container.']],
+    ['Make it safe with bleach', ['Use plain, unscented bleach. Read the strength on the label.', 'Per gallon of clear water: 8 drops of bleach that is 5% to 9% strength.', 'Stir and wait 30 minutes. It should smell faintly of chlorine.', 'No smell: add the same dose again and wait 15 more minutes.', 'Cloudy or very cold water: double the drops.']],
+    ['If you have no stove or bleach', ['Fill clear plastic drink bottles, 2 liters or smaller, with clear water.', 'Lay them in full sun for 6 hours. If it is mostly cloudy, leave them 2 full days.', 'This kills many germs but not chemicals. Use it as a last choice.']]],
+  'Staying warm': [
+    ['Set up a warm room', ['Pick a small room with few windows, away from the north wind if you can.', 'Hang blankets over windows and doorways. Roll towels along the gaps under doors.', 'Pitch a tent or make a blanket tent over the beds to hold body heat.', 'Sleep close together. Put cardboard or cushions under you.']],
+    ['Dress', ['Next to skin: wool or synthetic, not cotton.', 'Middle: fleece or sweater. Outer: something that stops wind and water.', 'Hat, dry socks, mittens. Change anything damp at once.', 'Eat something and drink: your body makes heat from food.']],
+    ['Hypothermia', ['Signs: hard shivering, mumbling, stumbling, sleepiness. Shivering that stops is worse.', 'Call 911. Move them gently to warmth and take off wet clothes.', 'Wrap the chest, head and neck first. Skin-to-skin under blankets helps.', 'Warm packs wrapped in cloth on chest, armpits and groin.', 'If they are not breathing normally, start CPR.']],
+    ['Frostbite', ['Signs: numb, white, grayish or waxy skin on fingers, toes, ears or nose.', 'Get inside. Take off rings and wet things.', 'Only if it will not freeze again: soak in warm water, comfortable to an unhurt elbow, about 20 to 30 minutes.', 'Do not rub it, walk on frozen feet, or use a heating pad or fire.', 'Get medical care.']]],
+  'Shelter': [
+    ['At home with damage', ['Smell gas: leave at once. Do not flip switches. Call from outside.', 'Cracks in walls, a sagging roof or a shifted foundation: stay out.', 'Water near outlets: do not step in it.', 'If you can stay, live in the one driest, soundest room.']],
+    ['Outdoors with a tarp', ['Pick high, flat, dry ground, away from dead limbs and water channels.', 'Tie a rope between two trees about waist high.', 'Drape the tarp over it, open end away from the wind.', 'Weight or stake the edges. Lay leaves, cushions or cardboard underneath.']],
+    ['Stranded in a car', ['Stay with the car. It is easier to find than a person.', 'Clear snow from the exhaust pipe before running the engine.', 'Run it about 10 minutes each hour with a window cracked.', 'Tie something bright to the antenna or door.', 'Use floor mats and maps as extra insulation.']]],
+  'Fire': [
+    ['Build it', ['Clear a 10 foot circle down to bare dirt or use a metal fire pit.', 'Gather three piles first: tinder, pencil-thin sticks, larger wood.', 'Tinder: dry grass, birch bark, dryer lint, shredded paper.', 'Make a small tepee of thin sticks over the tinder, leaving a gap on the windward side.', 'Light the tinder low. Add bigger pieces as each size catches.']],
+    ['Wet weather', ['Split larger sticks to reach the dry wood inside.', 'Use standing dead branches, not wood lying on the ground.', 'Start on a platform of bark or sticks off the wet soil.', 'Cotton balls with petroleum jelly burn for several minutes.']],
+    ['Put it out', ['Pour water on it, stir the ashes, pour again.', 'Feel above the ashes with the back of your hand. Warm means not out.']]],
+  'First aid': [
+    ['Choking', ['Adult or child who cannot cough, speak or breathe: call 911.', '5 back blows between the shoulder blades, then 5 thrusts just above the navel. Repeat.', 'Baby under 1: 5 back blows and 5 chest thrusts. Never belly thrusts.', 'Passes out: start CPR.']],
+    ['Check the person', ['Make sure the scene is safe for you.', 'Tap and shout. No response and not breathing normally: call 911 and start CPR.', 'CPR for adults: push hard and fast in the center of the chest, about 2 inches deep, 100 to 120 a minute. If trained, 30 pushes then 2 breaths.', 'Use an AED as soon as one arrives and follow its voice.']],
+    ['Heavy bleeding', ['Press hard with a clean cloth and do not lift to look.', 'Pack a deep wound with cloth and keep pressing.', 'Arm or leg still pouring: put a tourniquet 2 to 3 inches above the wound, not on a joint.', 'Tighten until bleeding stops. Write the time. Do not loosen it.', 'Still bleeding: put a second tourniquet above the first.']],
+    ['Burns', ['Cool under cool running water for 20 minutes.', 'Remove rings and tight things before swelling.', 'Cover loosely with plastic wrap or a clean cloth. Leave blisters.', 'Call 911 for burns that are large, deep, on the face, hands or groin, or from electricity.']],
+    ['Stroke and heart attack', ['Stroke (BE FAST): sudden loss of balance or eyesight, drooping face, weak arm, slurred speech. Call 911 and note the time it began.', 'Heart attack: chest pressure, pain into arm or jaw, breathless, sweating. Call 911.', 'Chew an aspirin only if 911 says to and they are not allergic.']]],
+  'Signaling for help': [
+    ['What to send', ['Text if calls fail: who, where, what is wrong, how many.', 'Keep the phone in low power mode and check at set times.', 'Three whistle blasts, pause, repeat.', 'At night, flash SOS: three short, three long, three short.']],
+    ['Be seen from the air', ['Use an open spot. Make shapes at least 10 feet long in strong contrast.', 'V means need help. X means need medical help. An arrow shows which way you went.', 'Mirror: hold it by your eye, sight the aircraft between two raised fingers, and tilt until the flash crosses them.', 'When rescuers arrive, stay put and let them come to you.']]],
+  'Car emergencies': [
+    ['Car in water', ['Seatbelt off.', 'Window open or broken right away, before water reaches it.', 'Children out first, oldest helping youngest. Then you.', 'Do not call from inside. Get out, then call 911.']],
+    ['Brakes fail', ['Lift off the gas and turn on hazard lights.', 'Pump the brake pedal.', 'Shift to a lower gear.', 'Pull the parking brake gently, a little at a time.', 'Steer to an uphill slope or soft shoulder. Do not turn the engine off while moving.']],
+    ['Keep in the car', ['Blanket, warm hat and gloves.', 'Water, snacks, flashlight, first aid kit.', 'Jumper cables, scraper, a bag of sand or cat litter in winter.', 'Keep the tank at least half full.']]],
+  'Survival kit': [
+    ['One bag per person', ['Water for a day and food that needs no cooking.', 'Seven days of medicines, a written list of them, spare glasses.', 'Flashlight, spare batteries, whistle.', 'Phone charger and battery pack.', 'Warm layer, socks, sturdy shoes, rain gear.', 'Copies of ID and insurance, small bills, family phone numbers on paper.']],
+    ['Shared house kit', ['First aid kit and a fire extinguisher.', 'Battery or crank weather radio.', 'Carbon monoxide alarm with batteries.', 'Manual can opener, lighter, matches, tarp, duct tape.', 'Toilet bags, soap and period supplies.']],
+    ['Twice a year', ['Replace water and food near their dates.', 'Test lights and radio. Swap batteries.', 'Check medicine dates and clothing sizes.']]],
+  'Finding your way': [
+    ['If you are lost', ['Stop and sit down. Do not keep walking on a guess.', 'Think back to the last place you were sure of.', 'Stay put if anyone knows your route.', 'Move only if you have a clear, safe way out, and mark your path.']],
+    ['Find north and south', ['Push a stick into level ground. Mark the tip of its shadow.', 'Wait 15 to 20 minutes and mark the new tip.', 'Stand with the first mark at your left foot and the second at your right. You face north.', 'At night, follow the two end stars of the Big Dipper cup to the North Star.']]],
+  'Wild food': [
+    ['Stretch stored food first', ['Eat what spoils first: fridge, freezer, then pantry.', 'Count calories and people, and set a daily amount.', 'Give children, pregnant people and the ill their share first.', 'Soak dry beans overnight to save fuel.']],
+    ['Fishing', ['Buy a license and follow limits when rules are in force.', 'Fish early or late, near weeds, docks and fallen trees.', 'Keep fish alive or cold until cleaned. Cook until it flakes.']],
+    ['What never to eat', ['Any mushroom you are not completely certain of.', 'Plants with milky sap or umbrella-shaped white flower clusters.', 'Food from a bulging, leaking or badly dented can.', 'Refrigerated food that has been above 40°F for over 2 hours.']]],
+  'Other disasters': [
+    ['Tornado', ['Basement or a windowless inner room on the lowest floor.', 'Cover your head and neck. Wear shoes.', 'Leave a mobile home or car for a sturdy building.']],
+    ['Flood', ['Move to higher ground at once when warned.', 'Never walk or drive into moving or covered water.', 'Afterward, do not use flooded food, and have wiring checked.']],
+    ['Earthquake', ['Drop to hands and knees. Cover under a sturdy table. Hold on.', 'Stay inside until shaking stops.', 'Then check for gas, fire and injuries.']],
+    ['Nuclear or chemical', ['Get inside brick or concrete, a basement or the middle of the building.', 'Close windows and vents, turn off fans.', 'Stay at least 24 hours unless officials say otherwise.', 'Remove outer clothes, bag them, and wash.']]],
+  'On the water': [
+    ['Before you go', ['Life jacket on, not just aboard.', 'Check the forecast and tell someone when you will return.', 'Carry a whistle and keep the phone in a waterproof bag.']],
+    ['In the water', ['Do not swim in cold water unless safety is very close.', 'Hold the boat or anything that floats.', 'Draw knees to chest to keep heat. Huddle if others are with you.', 'To help someone: reach or throw, do not jump in.']]],
+  'Get help now if': [
+    ['While you wait for help', ['Stay with them and keep watching breathing.', 'Unconscious but breathing: roll them onto their side.', 'Not breathing normally: start CPR.', 'Gather their medicine list and allergies.']],
+    ['Severe allergic reaction', ['Signs: swelling of lips or throat, wheeze, hives with faintness.', 'Use epinephrine in the outer thigh at once, then call 911.', 'Lay them flat unless they cannot breathe that way.', 'Not better after 5 minutes: give a second dose if there is one.']],
+    ['Seizure', ['Move hard things away. Put something soft under the head.', 'Do not hold them down or put anything in the mouth.', 'Turn them on their side when jerking stops.', 'Call 911 if it lasts over 5 minutes, repeats, or is their first.']]],
+  'Fever': [
+    ['Look after it', ['Take the temperature and write it with the time.', 'Offer small drinks often.', 'One light layer. Do not bundle them up.', 'Check breathing, alertness and urine every few hours.']],
+    ['Medicine safely', ['Use the dose on the label, by weight for children.', 'Write down each dose so two people do not both give one.', 'Many cold remedies already contain acetaminophen. Do not double up.', 'Ask a pharmacist first with liver or kidney disease, stomach ulcers or blood thinners.']],
+    ['Get care if', ['Fever lasts more than 3 days.', 'Stiff neck, rash that does not fade when pressed, trouble breathing or confusion.', 'A seizure, or they cannot keep fluids down.']]],
+  'Diarrhea and dehydration': [
+    ['Mix a rehydration drink', ['Wash hands.', '1 liter of safe water.', 'Half a level teaspoon of salt and 8 level teaspoons of sugar.', 'Stir and taste: no saltier than tears.', 'Make a fresh batch each day.']],
+    ['How much to give', ['Under 2 years: a quarter to half cup after each loose stool.', '2 to 10 years: half to one cup after each loose stool.', 'Older: as much as they want.', 'Vomiting: wait 10 minutes, then a spoonful every minute or two.']],
+    ['Stop it spreading', ['Sick person does not cook for others.', 'Wash hands with soap after every toilet visit and clean-up.', 'Clean surfaces with bleach solution.']]],
+  'Checking a sick person': [
+    ['Count pulse and breathing', ['Let them rest 5 minutes.', 'Pulse: two fingers on the wrist by the thumb. Count 30 seconds and double it.', 'Breathing: count chest rises for a full minute without telling them.', 'Write both down with the time.']],
+    ['Check for dehydration', ['Dry mouth and tongue.', 'Sunken eyes, no tears.', 'Pinched skin on the belly is slow to fall flat.', 'Little or dark urine.']],
+    ['Tell the doctor or 911', ['Age, weight, and main problem.', 'When it started and whether it is getting worse.', 'Temperature, pulse, breathing.', 'Medicines taken today, allergies, health conditions.']]],
+  'Wounds, breaks and bites': [
+    ['Clean a small wound', ['Wash your hands.', 'Stop bleeding with pressure.', 'Rinse with plenty of clean running water for several minutes.', 'Wash around it with soap. Pick out dirt.', 'Cover, and change the dressing daily or when wet.', 'Tetanus shot if the last was over 5 years ago and the wound is dirty.']],
+    ['Splint a limb', ['Leave it in the position you found it.', 'Pad a board, rolled magazine or folded cardboard.', 'Reach past the joint above and below.', 'Tie snugly, not tight. Recheck color and feeling often.']],
+    ['Bites', ['Animal or human: wash for 15 minutes and call a doctor. Ask about rabies.', 'Snake: call 911, stay still, remove rings, keep the limb level with the heart.', 'No cutting, sucking, ice or tourniquet on a snakebite.', 'Tick: pull straight out with fine tweezers close to the skin. Watch for rash or fever.']]],
+  'Medicines': [
+    ['Keep a medicine list', ['Name, what it is for, dose, time of day.', 'Allergies and doctor and pharmacy numbers.', 'One copy on the fridge, one in the go-bag.']],
+    ['When supplies run short', ['Ask a doctor or pharmacist before stopping or splitting anything.', 'Never stop heart, seizure, blood thinner, steroid or insulin medicine on your own.', 'Tell aid workers early which medicines cannot be missed.']],
+    ['Low blood sugar', ['Signs: shaky, sweaty, confused, hungry.', 'If awake and able to swallow: 4 glucose tablets or half a cup of juice.', 'Recheck in 15 minutes and repeat if needed, then eat.', 'Passed out: call 911. Put nothing in the mouth.']]],
+  'Staying healthy': [
+    ['Toilet without water', ['Line a bucket with two heavy bags. Keep a second bucket for urine.', 'Cover each use with sawdust, leaves or shredded paper.', 'Tie off at half full. Store away from food and water.']],
+    ['Washing with little water', ['A jug with a small hole or tap makes a hand-washing station.', 'Wet, soap, scrub 20 seconds, rinse.', 'Hand sanitizer helps but does not kill every stomach germ.']],
+    ['Look after the mind', ['Keep regular meal and sleep times.', 'Give everyone a job, including children.', 'Check on anyone quiet or alone. In crisis, call or text 988.']]],
+};
+// The one thing in each section that can kill if it is missed.
+const warnings = {
+  'First things first': 'Do not become the second casualty. Check the scene before you go in.',
+  'Water': 'Never drink flood water or water with fuel or chemicals. Boiling and bleach will not fix it.',
+  'Staying warm': 'Never burn a grill, camp stove or generator indoors. Carbon monoxide has no smell.',
+  'Shelter': 'Gas smell: get out. Touch no switches.',
+  'Fire': 'Never put gasoline on a fire.',
+  'First aid': 'Call 911 first. Do not move a head, neck or back injury unless in danger.',
+  'Signaling for help': 'Stay where rescuers expect you unless it is unsafe.',
+  'Car emergencies': 'Never drive into water over the road.',
+  'Survival kit': 'Medicines go first. Pack seven days.',
+  'Finding your way': 'Do not travel in darkness or storm on a guess.',
+  'Wild food': 'One wrong mushroom can kill. If not certain, do not eat it.',
+  'Other disasters': 'Official orders override this manual.',
+  'On the water': 'Cold water disables in minutes. Wear the jacket.',
+  'Get help now if': 'Do not wait to see if danger signs pass.',
+  'Fever': 'No aspirin under 19. Infant 3 months or younger with 100.4°F: get a doctor now.',
+  'Diarrhea and dehydration': 'Too much salt is dangerous. Measure level spoons.',
+  'Checking a sick person': 'Fast or labored breathing is an emergency.',
+  'Wounds, breaks and bites': 'Do not cut or suck a snakebite.',
+  'Medicines': 'Never share prescriptions or stop a vital medicine on your own.',
+  'Staying healthy': 'Keep waste away from all water.',
+};
 const books = { survival: ['Survival basics', survival, 'Works without signal.', 'In your handbook', t => t + '.'],
   doctor: ['No doctor nearby', doctor, 'Call 911 or a doctor first. This is for when you can’t reach one. Works without signal.', 'Read more', t => 'Where There Is No Doctor: ' + t + '.'] };
 function bookPage(book, which) {
   const [name, topicsIn, note, heading, pointer] = books[book];
   const t = topicsIn[which];
-  if (!t) return [header(name), p(note, 'dim'), ...topicsIn.map((x, i) => row(x[0], x[1], book + '/' + i))];
-  const list = lines => card(...lines.map(x => p(x)));
-  return [header(t[0]), list(t[2]), ...(detail ? [h('h2', 'More detail'), list(t[3]), ...(t[4] ? [h('h2', heading), list([pointer(t[4])])] : [])] : [])];
+  const chapter = book === 'survival' ? 1 : 2;
+  if (!t) return [header(name), el('div', { className: 'fmhead' }, el('small', { textContent: 'FAMILY FIELD MANUAL · PART ' + chapter }), el('b', { textContent: name })),
+    p(note, 'dim'), row('🆘 Emergency cards', 'CPR, choking, bleeding and more, with pictures', 'cards'), row('🖨 Printable guide', 'For the fridge and go-bags', 'guide'), ...topicsIn.map((x, i) => row(chapter + '-' + (i + 1) + '  ' + x[0], x[1], book + '/' + i))];
+  const no = chapter + '-' + (Number(which) + 1);
+  const letter = i => String.fromCharCode(97 + i) + '. ';
+  const block = lines => el('div', { className: 'fmblock' }, ...lines.map((x, i) => p(letter(i) + x)));
+  const drawn = title => (stepPictures[title] || []).map(picture);
+  const steps = (guides[t[0]] || []).map(([title, lines], n) => el('details', { className: 'fm' }, el('summary', { textContent: no + '.' + (n + 2) + '  ' + title }), ...drawn(title), block(lines)));
+  return [header(name),
+    el('div', { className: 'fmhead' }, el('small', { textContent: 'SECTION ' + no }), el('b', { textContent: t[0] })),
+    warnings[t[0]] && el('div', { className: 'fmwarn' }, el('b', { textContent: 'WARNING' }), p(warnings[t[0]])),
+    el('h2', { className: 'fmh', textContent: no + '.1  Immediate actions' }), block(t[2]),
+    ...(steps.length ? [el('h2', { className: 'fmh', textContent: 'Procedures (tap to open)' }), ...steps] : []),
+    ...(detail ? [el('h2', { className: 'fmh', textContent: 'Leader’s notes' }), block(t[3]), ...(t[4] ? [el('h2', { className: 'fmh', textContent: heading }), p(pointer(t[4]), 'dim')] : [])] : [])].filter(Boolean);
+}
+
+// ---- pictures ----
+// From the Army first aid manual (pics.js). A problem with no good drawing there gets none.
+const pictures = {
+  cpr: ['Heel of the hand on the breastbone, arms straight. Push at least 2 inches.'],
+  choke: ['The choking sign, and where the hands go for belly thrusts'],
+  bleed: ['A tourniquet. Put it 2 to 3 inches above the wound and write the time on it.'],
+  side: ['Recovery position: on their side, top knee bent'],
+  shock: ['Lying flat with legs raised'],
+  splintarm: ['Padded splint and sling for a forearm'],
+  splintleg: ['Splint a leg with ties above and below the break'],
+};
+const picture = name => el('figure', {}, el('div', { className: 'pic' }, el('img', { src: art[name], alt: pictures[name][0] })), el('figcaption', { textContent: pictures[name][0] }));
+const stepPictures = { 'Check the person': ['cpr'], 'Choking': ['choke'], 'Heavy bleeding': ['bleed'], 'While you wait for help': ['side', 'shock'], 'Splint a limb': ['splintarm', 'splintleg'] };
+
+// ---- emergency cards ----
+// One screen each, big enough to read at a glance. [name, picture, do this, never]
+const eCards = [
+  ['Not breathing: CPR', 'cpr', ['Call 911. Put the phone on speaker.', 'Push hard and fast in the center of the chest.', 'Trained: 30 pushes, 2 breaths.', 'Use an AED as soon as one comes.'], 'Do not stop until help takes over.'],
+  ['Choking', 'choke', ['Can’t cough, speak or breathe? Call 911.', '5 back blows, then 5 belly thrusts. Repeat.', 'Baby under 1: 5 back blows, 5 chest thrusts.', 'Passes out: start CPR.'], 'No belly thrusts on a baby.'],
+  ['Heavy bleeding', 'bleed', ['Call 911.', 'Press hard and do not let up.', 'Still pouring from arm or leg: tourniquet.', 'Still bleeding: a second one above it.'], 'Do not loosen a tourniquet.'],
+  ['Stroke or heart attack', '', ['Call 911 at once.', 'Note the time it started.', 'Heart: sit and rest. Chew aspirin only if 911 says.'], 'Do not drive yourself.'],
+  ['Burn', '', ['Cool running water, 20 minutes.', 'Take off rings and tight things.', 'Cover loosely with plastic wrap or clean cloth.'], 'No ice, butter or popping blisters.'],
+  ['Allergic reaction', 'shock', ['Epinephrine pen in the outer thigh now.', 'Call 911. Lie flat, or sit if breathing is hard.', 'Not better after 5 minutes: second pen.'], 'Do not let them stand up and walk.'],
+  ['Seizure', 'side', ['Move hard things away. Cushion the head.', 'Time it.', 'When jerking stops, roll onto side.', 'Call 911 if over 5 minutes, repeated or first ever.'], 'Nothing in the mouth. Do not hold down.'],
+  ['Carbon monoxide or gas', '', ['Everyone out into fresh air now.', 'Call 911 from outside.', 'Count everyone.'], 'Do not go back in. No switches or flames.'],
+];
+const call911 = () => el('a', { className: 'btn call911', href: 'tel:911', textContent: 'CALL 911' });
+function cardsPage() {
+  return [header('Emergency cards'), call911(), p('Tap the problem.', 'dim'),
+    el('div', { className: 'egrid' }, ...eCards.map((c, i) => button(c[0], () => show('cards/' + i), 'ecard')))];
+}
+function eCardPage(i) {
+  const [name, pic, steps, never] = eCards[i];
+  return [header(name), call911(), pic && picture(pic), el('ol', { className: 'esteps' }, ...steps.map(x => h('li', x))), el('div', { className: 'never' }, never)].filter(Boolean);
+}
+
+// ---- printable guide ----
+function printPage() {
+  const sheet = (name, pic, steps, never) => el('section', { className: 'psheet' }, h('h2', name), pic ? picture(pic) : '', el('ol', {}, ...steps.map(x => h('li', x))), h('b', never));
+  return [header('Printable guide'), button('Print or save as PDF', () => window.print(), 'light'),
+    p('Print it and keep it on the fridge and in each go-bag.', 'dim'),
+    el('div', { className: 'paper' }, h('h1', 'CALL 911 · Poison Help 1-800-222-1222'),
+      ...eCards.map(c => sheet(c[0], c[1], c[2], c[3])),
+      sheet('Safe water', '', ['Use stored water first: 1 gallon per person per day.', 'Boil 1 minute (3 minutes above 6,500 feet).', 'Or 8 drops of 5–9% unscented bleach per gallon; 16 if cloudy. Wait 30 minutes.'], 'Never drink flood water or water with fuel or chemicals.'),
+      sheet('Power outage', null, ['Fridge food is good about 4 hours with the door shut.', 'A full freezer lasts about 48 hours, half full 24.', 'Generator outside, 20 feet from doors and windows.', 'One warm room. Flashlights, not candles.'], 'Never use a grill, camp stove or generator indoors.'),
+      h('p', 'Family meeting place: ______________________'), h('p', 'Out-of-area contact: ______________________'))];
 }
 
 // ---- outage mode ----
@@ -868,6 +1036,7 @@ function noSignalPage() {
     h('h2', 'Radio'), card(p('• News: weather radio, 162.400 to 162.550. Keep the clearest.'), p('• Walkie-talkies, if you have them: channel 3, on at noon and 6 p.m.')),
     button('Print this', () => window.print())];
 }
+const cardsButton = () => button('🆘 Emergency cards', () => show('cards'), 'ecards');
 const outageButton = () => {
   const o = store.get('outage');
   return el('button', { type: 'button', className: 'send nav big', onclick: () => show('outage'), textContent: o ? 'Outage mode: day ' + dayOf(o.start) : 'Power is out' });
@@ -891,7 +1060,7 @@ function searchable() {
   add('Family', 'Threat watch', 'threat', ['Current alerts for power, internet, health and disasters.']);
   if (captain()) add('Family', 'Supplies', 'supplies', ['Water and food we have and need.']);
   topics.forEach((t, i) => add('Educate yourself', t[0], 'learn/' + i, [t[1], ...t[2], ...(captain() ? t[3] : [])]));
-  Object.entries(books).forEach(([key, [name, list]]) => list.forEach((t, i) => add(name, t[0], key + '/' + i, [t[1], ...t[2], ...(detail ? t[3] : [])])));
+  Object.entries(books).forEach(([key, [name, list]]) => list.forEach((t, i) => add(name, t[0], key + '/' + i, [t[1], ...t[2], ...(detail ? t[3] : []), ...(guides[t[0]] || []).flatMap(g => [g[0], ...g[1]])])));
   const captainsOnly = ['s-house', 'area-guide', 'docs'];
   Object.values(data.cards || {}).filter(c => captain() || !captainsOnly.includes(c.id)).forEach(c =>
     add('Family plan', c.title, 'card/' + c.id, c.id === 'medical' ? ['Your medical card.'] : [...(c.body || '').split('\n'), ...(c.items || []).map(x => x.text.replace(/^# /, ''))]));
@@ -1129,7 +1298,7 @@ function land() {
   if (!store.get('me')) return show('setup');
   show('home');
   const wanted = location.hash.slice(1);
-  if (['ask', 'threat', 'survival', 'doctor', 'learn', 'outage', 'nosignal'].includes(wanted)) show(wanted);
+  if (['ask', 'threat', 'survival', 'doctor', 'learn', 'outage', 'nosignal', 'cards', 'guide'].includes(wanted)) show(wanted);
 }
 function show(next) {
   if (next === 'home') trail = [];
@@ -1153,6 +1322,8 @@ function show(next) {
   else if (page === 'maps') app.replaceChildren(header('Maps'), ...maps());
   else if (page.startsWith('learn')) app.replaceChildren(...learnPage(page.split('/')[1]));
   else if (page === 'threat') { app.replaceChildren(...threatPage()); if (!same) refreshThreat(); }
+  else if (page.startsWith('cards')) app.replaceChildren(...(page.includes('/') ? eCardPage(page.split('/')[1]) : cardsPage()));
+  else if (page === 'guide') app.replaceChildren(...printPage());
   else if (page.startsWith('survival') || page.startsWith('doctor')) {
     const draw = () => app.replaceChildren(...bookPage(...page.split('/')));
     draw();
