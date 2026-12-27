@@ -592,7 +592,7 @@ const trusted = [
 const learnRows = () => [row('Threat watch', 'Calm, Watch or Act', 'threat'), row('Educate yourself', 'CPR, fire, water and more', 'learn'), row('Links and videos', 'How-to video and trusted sites', 'links')];
 function learnPage(which) {
   const t = topics[which];
-  if (!t) return [header('Educate yourself'), ...topics.map((x, i) => row(x[0], x[1], 'learn/' + i)), row('Survival basics', 'Priorities, water, warmth, rescue and more', 'survival')];
+  if (!t) return [header('Educate yourself'), ...topics.map((x, i) => row(x[0], x[1], 'learn/' + i)), row('Survival basics', 'Priorities, water, warmth, rescue and more', 'survival'), row('No doctor nearby', 'Home care when help is far', 'doctor')];
   const list = lines => card(...lines.map(x => p(x)));
   return [header(t[0]), list(t[2]), captain() && h('h2', 'More detail for captains'), captain() && list(t[3])].filter(Boolean);
 }
@@ -734,11 +734,75 @@ const survival = [
     'If you must cross a stream: pick a wide, slow, straight part, unbuckle your pack’s waist belt, face upstream and use a pole.',
     'Catch rain for drinking and keep shaded from the sun.'], 'On the Move and Survival at Sea, pages 372 to 391 and 480 to 503'],
 ];
-function survivalPage(which) {
-  const t = survival[which];
-  if (!t) return [header('Survival basics'), ...survival.map((x, i) => row(x[0], x[1], 'survival/' + i)), p('Works without signal.', 'dim')];
+// ---- when there is no doctor ----
+// Our own wording, for times when care can't be reached. Same layout as Survival basics.
+const doctor = [
+  ['Get help now if', 'Danger signs', [
+    'Trouble breathing, chest pain, or blue or gray lips.',
+    'Heavy bleeding, fainting, or new confusion.',
+    'High fever with a stiff neck or a new rash.',
+    'Severe belly pain, or vomiting that won’t stop.',
+    'Call 911. Poison Help is 1-800-222-1222.'], [
+    'Shock (pale, clammy, fast weak pulse, confused): lay them flat, stop bleeding, keep them warm.',
+    'Very little or no urine, or too sleepy to drink, means serious dehydration.',
+    'Severe allergic reaction: use an epinephrine pen if they have one, then call 911.'], 'first chapters and First Aid'],
+  ['Fever', 'Rest, fluids, watch closely', [
+    'Baby 3 months or younger with 100.4°F or higher: call a doctor right away.',
+    'Rest, light clothing and plenty of fluids.',
+    'No aspirin for anyone under 19.'], [
+    'Acetaminophen or ibuprofen helps comfort. Follow the label by weight. No ibuprofen under 6 months.',
+    'Cool with lukewarm water, never ice or alcohol.',
+    'Baby 3 to 6 months with 101°F or higher: call the doctor.',
+    'Write down temperatures and times.'], 'How to Take Care of a Sick Person'],
+  ['Diarrhea and dehydration', 'Keep fluids going', [
+    'Give small sips often, even after vomiting.',
+    'Keep eating, and keep breastfeeding babies.',
+    'Dry mouth, no tears or little urine: they need fluids now.',
+    'Call a doctor for a baby, blood in the stool, or if it keeps getting worse.'], [
+    'Store-bought rehydration packets or drink are best.',
+    'Homemade: 1 liter clean water, half a level teaspoon salt, 8 level teaspoons sugar. Measure carefully, since too much salt is dangerous.',
+    'Antibiotics don’t help most diarrhea.'], 'How to Take Care of a Sick Person'],
+  ['Checking a sick person', 'What to notice', [
+    'Ask what hurts, when it started and what changes it.',
+    'Know their medicines and allergies.',
+    'Look at breathing, skin color and how alert they are.'], [
+    'Adult resting pulse is about 60 to 100 a minute. Children run faster.',
+    'Adult resting breathing is about 12 to 20 a minute. Fast, labored or pulling in at the ribs is urgent.',
+    'Normal temperature is about 98.6°F.',
+    'Also check for a stiff neck, a hard or tender belly, uneven pupils and yellow eyes.'], 'How to Examine a Sick Person'],
+  ['Wounds, breaks and bites', 'Clean, cover, hold still', [
+    'Press on bleeding. Then wash small wounds with clean water and cover them.',
+    'Possible broken bone: don’t straighten it. Hold it still.',
+    'Sprain: rest, ice wrapped in cloth, gentle wrap, raise it.',
+    'Animal or human bite: wash well and call a doctor.'], [
+    'Splint past the joint above and below. Check fingers or toes stay warm and can feel.',
+    'Don’t close deep, dirty or bite wounds yourself.',
+    'Spreading redness, pus, heat or fever means infection: get care.',
+    'Keep tetanus shots current.'], 'First Aid'],
+  ['Medicines', 'Use less, use right', [
+    'Take only what is needed, at the label dose.',
+    'Antibiotics don’t work on colds or flu.',
+    'Never share prescriptions.'], [
+    'Keep a list of everyone’s medicines, doses and allergies.',
+    'Dose children by weight, with the measure that comes with the medicine.',
+    'Finish antibiotics as prescribed. Check expiration dates.',
+    'Keep extra prescription medicine on hand when your doctor and insurer allow.'], 'Right and Wrong Use of Modern Medicines'],
+  ['Staying healthy', 'Most sickness can be prevented', [
+    'Wash hands with soap before food and after the toilet.',
+    'Drink only safe water. Cover food.',
+    'Brush teeth daily and keep shots up to date.'], [
+    'No working toilet: keep waste well away from and downhill of any water.',
+    'Empty standing water where mosquitoes breed.',
+    'Eat a mix: grains, protein, fruit and vegetables.'], 'Prevention and Nutrition'],
+];
+const books = { survival: ['Survival basics', survival, 'Works without signal.', 'In your handbook', t => t + '.'],
+  doctor: ['No doctor nearby', doctor, 'Call 911 or a doctor first. This is for when you can’t reach one. Works without signal.', 'Read more', t => 'Where There Is No Doctor: ' + t + '.'] };
+function bookPage(book, which) {
+  const [name, topicsIn, note, heading, pointer] = books[book];
+  const t = topicsIn[which];
+  if (!t) return [header(name), p(note, 'dim'), ...topicsIn.map((x, i) => row(x[0], x[1], book + '/' + i))];
   const list = lines => card(...lines.map(x => p(x)));
-  return [header(t[0]), list(t[2]), ...(detail ? [h('h2', 'More detail'), list(t[3]), ...(t[4] ? [h('h2', 'In your handbook'), list([t[4] + '.'])] : [])] : [])];
+  return [header(t[0]), list(t[2]), ...(detail ? [h('h2', 'More detail'), list(t[3]), ...(t[4] ? [h('h2', heading), list([pointer(t[4])])] : [])] : [])];
 }
 
 // ---- threat watch ----
@@ -903,8 +967,8 @@ function show(next) {
   else if (page === 'maps') app.replaceChildren(header('Maps'), ...maps());
   else if (page.startsWith('learn')) app.replaceChildren(...learnPage(page.split('/')[1]));
   else if (page === 'threat') { app.replaceChildren(...threatPage()); if (!same) refreshThreat(); }
-  else if (page.startsWith('survival')) {
-    const draw = () => app.replaceChildren(...survivalPage(page.split('/')[1]));
+  else if (page.startsWith('survival') || page.startsWith('doctor')) {
+    const draw = () => app.replaceChildren(...bookPage(...page.split('/')));
     draw();
     checkDetail().then(changed => { if (changed && page === next) draw(), textSize(); });
   }
