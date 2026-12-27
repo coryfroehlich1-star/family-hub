@@ -37,13 +37,45 @@ async function signIn(code, pasted) {
   store.set('owner', { iv: b64(iv), token: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(token))) });
 }
 
+// Face ID or fingerprint for owners: the saved GitHub key is locked by it, so no passcode is needed.
+async function ownerBioOn() {
+  let id = store.get('bio')?.id, secret = id && secretFrom(await ask(id));
+  if (!secret) ({ id, secret } = await register());
+  if (!secret) throw new Error('unsupported');
+  const iv = random(12);
+  store.set('ownerBio', { id, iv: b64(iv), token: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(secret, 'encrypt'), new TextEncoder().encode(owner.token))) });
+}
+async function ownerBioSignIn() {
+  const saved = store.get('ownerBio');
+  const key = await aes(secretFrom(await ask(saved.id)), 'decrypt');
+  owner = { token: new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(saved.iv) }, key, bytes(saved.token))) };
+  try {
+    const repo = await (await github('')).json();
+    if (!repo.permissions || !repo.permissions.push) throw new Error('readonly');
+  } catch (e) { owner = null; throw e; }
+}
+function ownerBioCard() {
+  const slot = el('div', {});
+  canBio().then(yes => {
+    if (!yes) return;
+    const note = p('', 'dim');
+    if (store.get('ownerBio')) return slot.append(button('Stop using Face ID or fingerprint for owner sign-in', () => { store.set('ownerBio', null); show('edit'); }));
+    slot.append(card(h('h3', 'Sign in with Face ID or fingerprint next time?'),
+      el('div', { style: 'margin-top:8px' }, button('Turn on', async () => {
+        try { await ownerBioOn(); show('edit'); }
+        catch (e) { note.textContent = e.message === 'unsupported' ? 'This phone can’t do that here. Keep using the passcode.' : 'It wasn’t turned on. You can try again.'; }
+      }, 'light')), note));
+  });
+  return slot;
+}
+
 function ownerSignIn() {
   const code = el('input', { type: 'password', autocomplete: 'off', autocapitalize: 'none' });
   const token = el('input', { type: 'password', autocomplete: 'off', placeholder: store.get('owner') ? 'Saved on this phone' : 'Paste the key' });
   const note = p('', 'dim');
   const go = async () => {
     note.textContent = 'Checking…';
-    try { await signIn(code.value, token.value.trim()); show('edit'); }
+    try { await signIn(code.value, token.value.trim()); await refresh(); show('edit'); }
     catch (e) {
       note.textContent = e.message === 'passcode' ? 'That owner passcode isn’t right.'
         : e.message === 'nokey' ? 'Paste the GitHub key the first time on this phone.'
@@ -51,7 +83,13 @@ function ownerSignIn() {
         : 'Couldn’t reach GitHub. You need internet to sign in.';
     }
   };
+  const quick = store.get('ownerBio') && button('Sign in with Face ID or fingerprint', async () => {
+    note.textContent = '';
+    try { await ownerBioSignIn(); await refresh(); show('edit'); }
+    catch (e) { note.textContent = e.status ? 'Your saved GitHub key no longer works. Sign in with the passcode and paste a new one.' : 'That didn’t work. Try again, or use the passcode.'; }
+  }, 'light');
   app.replaceChildren(header('Owner sign-in'), p('Only for the two people who keep this up to date.', 'dim'),
+    ...(quick ? [quick] : []),
     card(el('label', { className: 'f' }, 'Owner passcode', code), el('p', {}),
       el('label', { className: 'f' }, 'GitHub key (first time on this phone)', token), el('p', {}), button('Sign in', go, 'light'), note));
 }
@@ -138,14 +176,14 @@ function editMenu() {
       note.textContent = e.status === 409 ? 'The other owner just published. Tap Publish again.' : 'Not published. Check your internet and try again. Your changes are saved.';
     }
   };
-  app.replaceChildren(header('Edit'), p('Changes stay on your phone until you publish.', 'dim'),
+  app.replaceChildren(header('Edit'), p('Changes stay on your phone until you publish.', 'dim'), ownerBioCard(),
     link('What we have', 'Add, change or remove supplies', 'edit/have'),
     link('Still need', 'Check things off as we get them', 'edit/need'),
     link('Family plan', 'Change the wording or directions', 'edit/flyer'),
     card(h('h3', changes.length ? `${changes.length} ${changes.length === 1 ? 'change' : 'changes'} not published` : 'Nothing to publish'),
       ...changes.map(k => p(label(k), 'dim')), send, note,
       data.published && p('Last published ' + new Date(data.published).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), 'dim'),
-      changes.length && button('Throw away my changes', () => { if (confirm('Throw away your unpublished changes?')) { store.set('draft', {}); show('edit'); } })));
+      changes.length > 0 && button('Throw away my changes', () => { if (confirm('Throw away your unpublished changes?')) { store.set('draft', {}); show('edit'); } })));
 }
 const back2 = (title, to) => el('div', { className: 'top' }, button('‹ Back', () => show(to)), h('h1', title));
 

@@ -67,15 +67,20 @@ const ask = id => navigator.credentials.get({ publicKey: {
 const secretFrom = cred => (cred.getClientExtensionResults().prf || {}).results?.first;
 const aes = (raw, use) => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, [use]);
 
-async function bioOn() {
+async function register() {
   const made = await navigator.credentials.create({ publicKey: {
     challenge: random(32), rp: { name: 'Family Hub' }, user: { id: random(16), name: 'Family Hub', displayName: 'Family Hub' },
     pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
     authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
     extensions: { prf: { eval: { first: prfSalt } } }, timeout: 60000 } });
-  const bio = { id: b64(made.rawId) };
+  const id = b64(made.rawId);
   let secret = secretFrom(made);
-  if (!secret && made.getClientExtensionResults().prf?.enabled) secret = secretFrom(await ask(bio.id));
+  if (!secret && made.getClientExtensionResults().prf?.enabled) secret = secretFrom(await ask(id));
+  return { id, secret };
+}
+async function bioOn() {
+  const { id, secret } = await register();
+  const bio = { id };
   // Where the phone supports it, the saved key is itself locked by the fingerprint or face.
   if (secret) {
     const iv = random(12);
