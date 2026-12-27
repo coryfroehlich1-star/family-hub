@@ -592,7 +592,7 @@ const trusted = [
 const learnRows = () => [row('Threat watch', 'Calm, Watch or Act', 'threat'), row('Educate yourself', 'CPR, fire, water and more', 'learn'), row('Links and videos', 'How-to video and trusted sites', 'links')];
 function learnPage(which) {
   const t = topics[which];
-  if (!t) return [header('Educate yourself'), ...topics.map((x, i) => row(x[0], x[1], 'learn/' + i)), row('Survival basics', 'Water, warmth, shelter, signaling', 'survival')];
+  if (!t) return [header('Educate yourself'), ...topics.map((x, i) => row(x[0], x[1], 'learn/' + i)), row('Survival basics', 'Priorities, water, warmth, kit and more', 'survival')];
   const list = lines => card(...lines.map(x => p(x)));
   return [header(t[0]), list(t[2]), captain() && h('h2', 'More detail for captains'), captain() && list(t[3])].filter(Boolean);
 }
@@ -608,26 +608,39 @@ const splitLink = line => { const at = line.search(/https:\/\//i); return at < 0
 // ---- survival basics ----
 // Our own wording from public guidance. Title, note, everyone's list, more detail, what to look up in a survival handbook.
 const survival = [
+  ['First things first', 'What to do in what order', [
+    'Stay calm, stop and think before you move.',
+    'PLAN: Protection, Location, Acquisition, Navigation.',
+    'Protection: get away from danger, then get sheltered and warm.',
+    'Location: make yourself easy to find.',
+    'Acquisition: water first, then food.',
+    'Navigation: stay put unless moving is safer.'], [
+    'Rule of threes, roughly: 3 minutes without air, 3 days without water, 3 weeks without food.',
+    'What keeps people going: the will to live first, then knowledge, then gear.',
+    'Stay with a wreck or vehicle if it is safe. It is easier to spot and gives shelter.',
+    'Before a trip, tell someone your route and when you will be back.'], 'Essentials and Strategy chapters'],
   ['Water', 'Finding, storing and making it safe', [
     'Use stored water first: at least 1 gallon per person per day.',
-    'Don’t ration drinking water. Cut back on washing and cooking instead.',
+    'Don’t ration drinking water. Save sweat instead: rest in shade, sip, and cut back on cooking and washing.',
     'Unsure it is safe? Boil it for 1 minute.',
     'Never drink flood water, sea water or water with fuel or chemicals in it.'], [
     'Hidden supplies at home: the water heater tank, melted ice cubes and liquid from canned food.',
     'Turn off the main water valve if the city supply may be contaminated.',
-    'Rain or stream water: strain it through cloth, then boil or disinfect it.',
-    'Bleach amounts are under Safe water in Educate yourself.'], 'water: finding, collecting and purifying it'],
+    'Outdoors, look in valley bottoms, collect rain and dew, or dig in a dry stream bed. Treat whatever you find.',
+    'Melt ice or snow before drinking it, and never drink urine.',
+    'Bleach amounts are under Safe water in Educate yourself.'], 'Essentials chapter, water'],
   ['Staying warm', 'Layers, dry clothes, one room', [
     'Get dry. Wet clothes pull heat away fast.',
     'Wear layers and cover your head and hands.',
     'Sit on something insulating, not bare ground.',
     'Gather everyone in one room.',
+    'COLD: keep Clean, avoid Overheating, wear Loose layers, stay Dry.',
     'Never heat indoors with a grill, camp stove or generator.'], [
     'Cold warning signs: hard shivering, clumsiness, slurred speech, confusion. Call 911.',
     'Warm the chest and body first, with dry blankets. Don’t rub arms or legs.',
     'Sweet warm drinks only if fully awake. No alcohol.',
     'Frostbite: don’t rub it, and don’t rewarm it if it may freeze again.',
-    'Block drafts and close unused rooms. Keep a carbon monoxide alarm on.'], 'cold climates and keeping warm'],
+    'Block drafts and close unused rooms. Keep a carbon monoxide alarm on.'], 'Climate and Terrain chapter, cold regions'],
   ['Shelter', 'When home isn’t safe', [
     'Stay home if it is safe. Leave if officials say to, or if there is fire, gas or serious damage.',
     'Go to the family meeting place if you can get there safely.',
@@ -635,7 +648,8 @@ const survival = [
     'Outdoors, get out of wind and rain first, then insulate yourself from the ground.',
     'Avoid low ground that can flood and trees with dead limbs.',
     'A tarp over a tied rope makes a quick roof. A small space holds heat better.',
-    'In a stuck car, run the engine about 10 minutes an hour with a window cracked.'], 'shelters and where to site them'],
+    'Give a snow shelter an air hole, especially with a flame inside.',
+    'In a stuck car, run the engine about 10 minutes an hour with a window cracked.'], ''],
   ['Fire', 'Outdoors only, safely', [
     'Build fires outside only, well away from the house, tents and branches.',
     'Keep water or dirt beside it and never leave it alone.',
@@ -643,30 +657,48 @@ const survival = [
     'Keep lighters and waterproof matches in each go-bag.',
     'Build up in steps: dry tinder, then small sticks, then larger wood.',
     'Check for burn bans and dry, windy weather first.',
-    'Drown it, stir, and feel for heat before you leave.'], 'fire making and fuel'],
+    'Drown it, stir, and feel for heat before you leave.'], ''],
   ['First aid', 'Call 911 first', [
     'Check that it is safe for you before you help.',
     'Call 911 and follow what the dispatcher says.',
     'Don’t move someone with a head, neck or back injury unless they are in danger.',
     'Keep them warm and calm until help arrives.'], [
+    'Treat in this order: breathing, bleeding, wounds, broken bones, shock.',
     'Note what happened, when, and any medicines or allergies.',
     'Possible broken bone: hold it still the way you found it.',
     'Keep a stocked first aid kit at home and in each car.',
-    'CPR, choking, bleeding and burns are under Educate yourself.'], 'health and first aid. Check older advice against current training'],
+    'CPR, choking, bleeding and burns are under Educate yourself.'], ''],
   ['Signaling for help', 'Three of anything', [
     'Try 911 even with a weak signal. A text may get through when a call won’t.',
     'Three of anything means distress: three whistle blasts, three flashes, three fires far apart.',
     'Stay where you are if people know where to look.'], [
     'Keep a whistle and flashlight in each go-bag. A whistle carries farther than shouting.',
     'SOS by light: three short, three long, three short.',
+    'On a radio, speak with steady rhythm, speed, volume and pitch.',
     'A mirror can flash an aircraft. Bright cloth or large ground letters help too.',
-    'Save battery: low power mode, and check messages at set times.'], 'signaling and rescue'],
+    'Save battery: low power mode, and check messages at set times.'], ''],
+  ['Car emergencies', 'Water, brakes, railway tracks', [
+    'Car going into water: seatbelt off, window open, children out, then you. Do it at once.',
+    'Stuck on railway tracks: everyone out right away. Don’t try to save the car.',
+    'Brakes fail: foot off the gas, hazard lights on, shift down and slow with the parking brake gently.'], [
+    'If the window won’t open, break a side window, not the windshield.',
+    'At tracks, move away at an angle toward where the train is coming from, then call the number on the blue crossing sign, or 911.',
+    'Pump the brake pedal, and steer for an uphill lane or soft shoulder.'], 'Strategy chapter, vehicle accidents'],
+  ['Survival kit', 'Small things that matter', [
+    'Waterproof matches or a lighter, flashlight and whistle.',
+    'Water and a way to treat it, and a foil blanket.',
+    'First aid supplies and any medicines you need.',
+    'Warm, dry layers. Wool or fleece beats cotton.'], [
+    'Add a candle, compass, sewing needle and thread, and a magnifying glass.',
+    'A small tin holds a pocket kit. Check it and replace old items twice a year.',
+    'A phone or GPS helps but can die, so carry a paper map too.',
+    'Pick a pack that puts the weight on your hips.'], 'Essentials chapter, kit and clothing'],
 ];
 function survivalPage(which) {
   const t = survival[which];
   if (!t) return [header('Survival basics'), ...survival.map((x, i) => row(x[0], x[1], 'survival/' + i)), p('Works without signal.', 'dim')];
   const list = lines => card(...lines.map(x => p(x)));
-  return [header(t[0]), list(t[2]), ...(detail ? [h('h2', 'More detail'), list(t[3]), h('h2', 'In your handbook'), list(['Look up ' + t[4] + '.'])] : [])];
+  return [header(t[0]), list(t[2]), ...(detail ? [h('h2', 'More detail'), list(t[3]), ...(t[4] ? [h('h2', 'In your handbook'), list([t[4] + '.'])] : [])] : [])];
 }
 
 // ---- threat watch ----
