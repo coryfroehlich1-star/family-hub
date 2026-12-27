@@ -34,6 +34,7 @@ async function signIn(code, pasted) {
     if (!repo.permissions || !repo.permissions.push) throw new Error('readonly');
   } catch (e) { owner = null; throw e; }
   const iv = random(12);
+  store.set('captain', true);
   store.set('owner', { iv: b64(iv), token: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(token))) });
 }
 
@@ -101,6 +102,7 @@ function section(key, from = data) {
   const [kind, name] = key.split(':');
   if (kind === 'have' || kind === 'need') return (from.supplies[kind].find(g => g[0] === name) || [name]).slice(1);
   if (kind === 'level') return [from.supplies.levels[+name].have];
+  if (kind === 'photo') return [from.photos?.[name] || ''];
   if (name === 'intro') return [from.flyer.intro];
   return from.flyer.sections[+name].slice(1);
 }
@@ -115,6 +117,7 @@ function label(key) {
   if (kind === 'have') return name;
   if (kind === 'need') return 'Still need: ' + name;
   if (kind === 'level') return data.supplies.levels[+name].label + ' on hand';
+  if (kind === 'photo') return 'Photo: ' + name;
   return name === 'intro' ? 'Family plan: opening' : 'Family plan: ' + data.flyer.sections[+name][0];
 }
 const number = s => parseFloat(String(s).replace(/,/g, ''));
@@ -130,10 +133,13 @@ function applyDraft(target) {
       l.part = Math.min(1, have / need);
       l.days = String(Math.round(have / need * number(target.supplies.days) * 10) / 10);
       l.short = Math.max(0, Math.round(need - have)).toLocaleString('en-US');
+    } else if (kind === 'photo') {
+      target.photos = { ...target.photos };
+      if (lines[0]) target.photos[name] = lines[0]; else delete target.photos[name];
     } else if (name === 'intro') target.flyer.intro = lines.join(' ');
     else target.flyer.sections[+name] = [target.flyer.sections[+name][0], ...lines];
   }
-  if (Object.keys(draft()).some(k => !k.startsWith('flyer'))) target.supplies.asOf = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  if (Object.keys(draft()).some(k => /^(have|need|level):/.test(k))) target.supplies.asOf = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   target.published = new Date().toISOString();
   return target;
 }
@@ -180,6 +186,7 @@ function editMenu() {
     link('What we have', 'Add, change or remove supplies', 'edit/have'),
     link('Still need', 'Check things off as we get them', 'edit/need'),
     link('Family plan', 'Change the wording or directions', 'edit/flyer'),
+    link('Family photos', 'Add the pictures people send you', 'edit/photos'),
     card(h('h3', changes.length ? `${changes.length} ${changes.length === 1 ? 'change' : 'changes'} not published` : 'Nothing to publish'),
       ...changes.map(k => p(label(k), 'dim')), send, note,
       data.published && p('Last published ' + new Date(data.published).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), 'dim'),
@@ -232,11 +239,36 @@ function editPlan() {
       return card(h('h3', i ? data.flyer.sections[i - 1][0] : 'Opening'), box);
     }));
 }
+// A square 200 pixel copy from the middle of the picture, small enough to travel with the plan.
+async function squarePhoto(file) {
+  const picture = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const side = Math.min(picture.width, picture.height), canvas = el('canvas', { width: 200, height: 200 });
+  canvas.getContext('2d').drawImage(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side, 0, 0, 200, 200);
+  return canvas.toDataURL('image/jpeg', 0.8);
+}
+function editPhotos() {
+  const names = [...new Set([...Object.keys(data.photos || {}), ...Object.keys(draft()).filter(k => k.startsWith('photo:')).map(k => k.slice(6))])];
+  const note = p('', 'dim');
+  const name = el('input', { type: 'text', placeholder: 'Name, spelled as in contacts', maxLength: 40 });
+  const file = el('input', { type: 'file', accept: 'image/*', ariaLabel: 'Choose a photo' });
+  file.onchange = async () => {
+    const who = name.value.trim();
+    if (!who) { note.textContent = 'Type the name first, then choose the photo.'; file.value = ''; return; }
+    try { change('photo:' + who, [await squarePhoto(file.files[0])]); show('edit/photos'); }
+    catch { note.textContent = 'That picture couldn’t be read. Try another.'; }
+  };
+  app.replaceChildren(back2('Family photos', 'edit'), p('Only add a photo the person sent you or agreed to. Everyone in the family will see it.', 'dim'),
+    ...names.filter(n => current('photo:' + n)[0]).map(n => card(el('div', { className: 'person' },
+      el('img', { className: 'face', src: current('photo:' + n)[0], alt: '', style: 'width:56px;height:56px' }), h('b', n),
+      button('Remove', () => { change('photo:' + n, ['']); show('edit/photos'); })))),
+    card(el('label', { className: 'f' }, 'Name', name), el('p', {}), el('label', { className: 'f' }, 'Photo', file), note));
+}
 function ownerScreen(next) {
   if (next === 'owner' || !owner) return ownerSignIn();
   const what = next.slice(5);
   if (!what) editMenu();
   else if (what === 'have' || what === 'need') pick(what);
   else if (what === 'flyer') editPlan();
+  else if (what === 'photos') editPhotos();
   else editList(what);
 }

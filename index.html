@@ -56,6 +56,19 @@ button.row span.count{flex:none;background:#0d0e11;box-shadow:inset 0 2px 5px #0
 .status{display:flex;gap:8px}.status a.send{flex:1;padding:15px 4px;font-size:15px;border-radius:18px;display:grid;place-items:center}
 a.send.safe{background:linear-gradient(160deg,#4f9168,#27503a);color:#fff}a.send.help{background:linear-gradient(160deg,#d2454c,#84222a);color:#fff}a.send.nav{background:linear-gradient(160deg,#4a86c5,#24466b);color:#fff}
 a.send.call,button.add{padding:12px;font-size:16px;border-radius:18px}
+.alert{width:100%;display:flex;justify-content:space-between;gap:8px;text-align:left;background:#5a4314;border:1px solid #d9a441;border-radius:16px;padding:8px 14px}
+.status a.send.pin{position:relative}.status a.send.pin::after{content:'📍';position:absolute;top:2px;right:5px;font-size:11px}
+.face{flex:none;border-radius:50%;object-fit:cover;border:2px solid #ffffff55;background:#356397;color:#fff;display:inline-grid;place-items:center;font-weight:700}
+.person{display:flex;gap:12px;align-items:center;margin-bottom:8px}.person>div,.person>b{flex:1}.mine{text-align:center}a.send.call{display:flex;justify-content:center;align-items:center;gap:10px}
+.doc{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px}.doc label.tick{flex:1;min-width:60%}
+.doc button.kept{max-width:38%;min-height:36px;margin:4px 0;box-shadow:none;padding:5px 12px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+input.where{margin:0 0 4px 30px;width:calc(100% - 30px);padding:8px 12px;font-size:14px}
+.send.big{display:grid;place-items:center;width:100%;min-height:84px;font-size:22px;border:0;border-radius:22px}
+.easyhome{display:flex;flex-direction:column;gap:12px}.easyhome .status a.send{min-height:84px;font-size:19px}.easyhome a.send.call{min-height:76px;font-size:21px}
+button.send.big.nav{background:linear-gradient(160deg,#4a86c5,#24466b);color:#fff;font-weight:700}
+button.more{width:100%;min-height:62px;font-size:18px;font-weight:700}
+button.quiet{background:none;border:0;box-shadow:none;color:#8d919a;text-decoration:underline;font-size:13px}
+button.add{background:linear-gradient(160deg,#4a86c5,#24466b);color:#fff;border:1px solid #9cc4ee}
 .temp{font-size:20px;font-weight:700}.ready{font-size:12px;color:#c9a76a}.ready.ok{color:#8fd0a8}
 .stack{display:flex;flex-direction:column;gap:12px}.seg{display:flex;gap:8px}.seg button{flex:1}
 input.find{margin:0}

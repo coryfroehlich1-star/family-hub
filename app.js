@@ -139,6 +139,7 @@ function setup() {
   const [nameL, name] = field('Your name', 'First name', me.name);
   const [homeL, home] = field('Home address', 'Street, town, ZIP', me.home);
   const [townL, town] = field('Town for weather', 'Town, state', me.town);
+  const [awayL, away] = field('Out-of-area contact', 'Someone far away: name and number', me.away || '');
   const list = el('div', { style: 'display:flex;flex-direction:column;gap:12px' });
   const people = [];
   const add = value => {
@@ -147,12 +148,12 @@ function setup() {
   };
   me.people.forEach(add);
   while (people.length < 2) add('');
-  app.replaceChildren(store.get('me') ? header('My details') : h('h1', 'Family Hub'), p('Make it yours. This stays on your phone.'), nameL, homeL, townL, list,
+  app.replaceChildren(store.get('me') ? header('My details') : h('h1', 'Family Hub'), p('Make it yours. This stays on your phone.'), nameL, homeL, townL, list, awayL,
     el('div', {}, button('Add another', () => add(''))),
     card(h('h3', 'Already filled in'), ...['Family meeting place: ' + data.meetingPlace, 'Meet-up plan and family jobs', 'Directions and maps', 'Area emergency numbers'].map(t => p('✓  ' + t))),
     button('Finish setup', () => {
-      store.set('me', { name: name.value.trim(), home: home.value.trim(), town: town.value.trim(), people: people.map(i => i.value.trim()).filter(Boolean) });
-      if (town.value.trim() !== me.town) store.set('place', null);
+      store.set('me', { name: name.value.trim(), home: home.value.trim(), town: town.value.trim(), people: people.map(i => i.value.trim()).filter(Boolean), away: away.value.trim() });
+      if (town.value.trim() !== me.town) { store.set('place', null); store.set('alerts', null); }
       show(trail.includes('me') ? 'me' : 'home');
     }, 'light'),
     ...(store.get('bio') ? [button('Turn off Face ID or fingerprint', async e => { try { await bioOff(); e.target.remove(); } catch {} })] : []));
@@ -188,30 +189,84 @@ function row(title, note, to) {
 }
 const goGroup = () => data.groups.find(g => g[2].includes('comp-directions'));
 // Home is the emergency screen: calls, texts and six buttons, without scrolling.
+// Captains (the people in charge) always get the full view. Everyone else gets a few big buttons.
+const captain = () => !!(store.get('captain') || store.get('owner') || store.get('ownerBio'));
+function easyHome() {
+  app.replaceChildren(el('div', { className: 'easyhome' },
+    el('div', { className: 'top' }, h('h1', 'Family Hub'), offlineBadge()),
+    alertBanner(),
+    el('a', { className: 'send help big', href: 'tel:911', textContent: 'Call 911' }),
+    textFamily(true), callFirst(),
+    el('button', { type: 'button', className: 'send nav big', onclick: () => show('go'), textContent: goGroup()[0] }),
+    button('More help', () => show('more'), 'more'),
+    bioCard()));
+}
+function morePage() {
+  const at = id => data.groups.findIndex(g => g[2].includes(id));
+  return [header('More help'),
+    row('Who to call', 'Family and area numbers', 'emergency/' + at('me')),
+    row('Directions and maps', 'Works without signal', 'first'),
+    row('Power is out', 'What to do', 'emergency/' + at('s-grid')),
+    row('My medical card', 'Stays on your phone', 'card/medical'),
+    row('My details', 'Your name, address and family numbers', 'setup'),
+    el('a', { className: 'send', href: 'tel:18002221222', textContent: 'Poison Help: 1-800-222-1222' }),
+    sizeButton(),
+    el('button', { type: 'button', className: 'quiet', onclick: () => show('captain'), textContent: 'Captains: open full version' })];
+}
+function captainPage() {
+  const code = el('input', { type: 'password', autocomplete: 'off', autocapitalize: 'none', ariaLabel: 'Owner passcode' });
+  const note = p('', 'dim');
+  const go = async () => {
+    note.textContent = 'Checking…';
+    const check = b64(await crypto.subtle.digest('SHA-256', await ownerSecret(code.value)));
+    if (check !== data.owner.check) return note.textContent = 'That owner passcode isn’t right.';
+    store.set('captain', true); show('home');
+  };
+  return [header('Captains'), p('Only for the people in charge. Enter the owner passcode once; this phone then always opens the full version.', 'dim'),
+    card(el('label', { className: 'f' }, 'Owner passcode', code), el('p', {}), button('Open full version', go, 'light'), note)];
+}
 function home() {
+  if (!captain()) return easyHome();
   const temp = el('span', { className: 'temp' });
   const tiles = data.groups.map(([name, about, ids], i) => ids[0] !== 'supplies' && !ids.includes('comp-directions') &&
     el('button', { type: 'button', className: 'tile', onclick: () => show('emergency/' + i) }, el('b', { textContent: name }), el('span', { textContent: about })));
   app.replaceChildren(
     el('div', { className: 'top' }, h('h1', 'Family Hub'), temp, offlineBadge()),
-    calls(), textFamily(), callFirst(),
+    alertBanner(), calls(), textFamily(), callFirst(),
     el('div', { className: 'tiles' }, ...tiles.filter(Boolean)),
     bioCard());
   weather(temp);
 }
 function goPage() {
-  return [el('div', { className: 'top' }, h('h1', goGroup()[0])), ...navigateButton(),
-    row('Directions', 'Works without signal', 'card/comp-directions'), row('Maps', 'Saved on your phone', 'maps'),
-    row('Family plan', 'When to come and how to find us', 'plan'), row(data.cards['family-plan'].title, 'What to do and bring', 'card/family-plan'), row('Family jobs', 'Who does what', 'card/family-jobs'),
-    row('Print one-page plan', 'Glovebox and fridge', 'print')];
+  const b = data.backup;
+  const label = text => el('h2', { textContent: text });
+  const there = address => { const to = encodeURIComponent(address);
+    return isApple() ? `https://maps.apple.com/?daddr=${to}` : `https://www.google.com/maps/dir/?api=1&destination=${to}`; };
+  return [captain() ? el('div', { className: 'top' }, h('h1', b ? 'Meeting places' : goGroup()[0])) : header(goGroup()[0]),
+    b && label('1 · Go here first'), navigateButton()[0],
+    row(goGroup()[0].replace(/^Go to /, '') + ': directions, maps, plan', 'Works without signal', 'first'),
+    b && label('2 · ' + b.heading),
+    b && el('a', { className: 'send safe', target: '_blank', rel: 'noopener', href: there(b.address), textContent: 'Navigate to ' + b.name }),
+    b && card(h('h3', b.name + ' house'), p(b.address), p(b.note, 'dim')),
+    captain() && row('Print one-page plan', 'Glovebox and fridge', 'print')].filter(Boolean);
+}
+function firstPlace() {
+  return [header(goGroup()[0]), ...navigateButton(),
+    h('h2', 'Directions'), card(...lines(data.cards['comp-directions']).filter(Boolean)),
+    row('Maps', 'Saved on your phone', 'maps'),
+    row('Family plan', 'When to come and how to find us', 'plan'), row(data.cards['family-plan'].title, 'What to do and bring', 'card/family-plan'),
+    row('Family jobs', 'Who does what', 'card/family-jobs')];
 }
 function mePage() {
   const me = store.get('me');
   return [el('div', { className: 'top' }, h('h1', me.name || 'Me')),
+    me.name && el('div', { className: 'mine' }, face(me.name, 110), !photoOf(me.name) && p('Text your photo to one of the two owners to have it added.', 'dim')),
     row('My details', me.home || 'Name, address and contacts', 'setup'),
     row('My medical card', 'Stays on your phone', 'card/medical'),
+    button(store.get('loc') ? 'Location in status texts: on' : 'Location in status texts: off', locationToggle),
+    store.get('loc') && p('A small 📍 on the text buttons means your location will be in the message. You still tap Send.', 'dim'),
     sizeButton(),
-    button('Owner sign-in', () => show(owner ? 'edit' : 'owner'))];
+    button('Owner sign-in', () => show(owner ? 'edit' : 'owner'))].filter(Boolean);
 }
 function cardPage(id) {
   const c = data.cards[id];
@@ -279,6 +334,25 @@ function supplies(kind, which) {
   draw();
   return [el('div', { className: 'top' }, h('h1', 'Supplies')), find, list];
 }
+// One line per document; the "where is it kept" box opens only when tapped.
+function whereRow(tick, id, name) {
+  const row = el('div', { className: 'doc' });
+  const closed = () => {
+    const kept = store.get('where.' + id, '');
+    const open = el('button', { type: 'button', className: 'kept', textContent: kept || 'Where?', ariaLabel: `Where ${name} is kept${kept ? ': ' + kept : ''}` });
+    open.onclick = () => {
+      const note = el('input', { type: 'text', className: 'where', value: store.get('where.' + id, ''), placeholder: 'Where is it kept?', maxLength: 80, ariaLabel: `Note: where ${name} is kept` });
+      note.oninput = () => store.set('where.' + id, note.value);
+      note.onblur = closed;
+      note.onkeydown = e => { if (e.key === 'Enter') note.blur(); };
+      row.replaceChildren(tick, note);
+      note.focus();
+    };
+    row.replaceChildren(tick, open);
+  };
+  closed();
+  return row;
+}
 function lines(c) {
   const ticks = store.get('ticks', {});
   const out = [];
@@ -296,7 +370,8 @@ function lines(c) {
       const id = c.id + '/' + item.id;
       const box = el('input', { type: 'checkbox', checked: !!ticks[id] });
       box.onchange = () => { const t = store.get('ticks', {}); t[id] = box.checked; store.set('ticks', t); };
-      out.push(el('label', { className: 'tick' }, box, h('span', item.text)));
+      const tick = el('label', { className: 'tick' }, box, h('span', item.text));
+      out.push(c.where ? whereRow(tick, id, item.text) : tick);
     } else out.push(p(item.text));
   }
   return out;
@@ -306,7 +381,9 @@ function myContacts() {
   if (!people.length) return [p('Add them under My details.', 'dim')];
   return people.flatMap(line => {
     const number = (line.match(/\+?[\d(][\d\s().-]{5,}\d/) || [''])[0];
-    return [p(line), number && el('a', { className: 'tel', href: 'tel:' + number.replace(/[^\d+]/g, ''), textContent: 'Call ' + number })];
+    const name = nameIn(line);
+    return [el('div', { className: 'person' }, face(name, 48), el('div', {}, p(line),
+      number && el('a', { className: 'tel', href: 'tel:' + number.replace(/[^\d+]/g, ''), textContent: 'Call ' + number })))];
   });
 }
 // Opens a group text that is already written. Nothing is sent until Send is tapped.
@@ -314,19 +391,91 @@ const isApple = () => /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
 // Each writes a group text. Nothing is sent until Send is tapped.
 const numberIn = line => (line.match(/\+?[\d(][\d\s().-]{5,}\d/) || [''])[0];
 const dial = n => n.replace(/[^\d+]/g, '');
-function textFamily() {
-  const numbers = store.get('me').people.map(line => dial(numberIn(line))).filter(Boolean);
-  const link = (label, message, cls) => el('a', { className: 'send ' + cls, textContent: label,
-    href: isApple() ? `sms:${numbers.length ? '/open?addresses=' + numbers.join(',') + '&' : '&'}body=${encodeURIComponent(message)}` : `sms:${numbers.join(',')}?body=${encodeURIComponent(message)}` });
-  return el('div', { className: 'status' }, link('I’m safe', 'I’m safe.', 'safe'),
-    link('On my way', `I’m on my way to ${data.meetingPlace}.`, ''), link('Need help', 'I need help. Please call me.', 'help'));
+// A recent position, only when the person turned this on. It is fetched ahead, so a tap opens the text at once.
+let spot = null;
+function findMe(done) {
+  if (!store.get('loc') || !navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(pos => {
+    spot = { at: Date.now(), link: `https://maps.google.com/?q=${pos.coords.latitude.toFixed(5)},${pos.coords.longitude.toFixed(5)}` };
+    done?.();
+  }, () => { done?.(); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
 }
+const fresh = () => store.get('loc') && spot && Date.now() - spot.at < 5 * 60000;
+function smsHref(numbers, message) {
+  const body = encodeURIComponent(message);
+  return isApple() ? `sms:${numbers.length ? '/open?addresses=' + numbers.join(',') + '&' : '&'}body=${body}` : `sms:${numbers.join(',')}?body=${body}`;
+}
+function textFamily(easy) {
+  const me = store.get('me');
+  const numbers = [...me.people, me.away || ''].map(line => dial(numberIn(line))).filter(Boolean);
+  const links = [['I’m safe', 'I’m safe.', 'safe'], ['On my way', `I’m on my way to ${data.meetingPlace}.`, ''], ['Need help', 'I need help. Please call me.', 'help']]
+    .filter(([label]) => !easy || label !== 'On my way')
+    .map(([label, message, cls]) => {
+      const a = el('a', { className: 'send ' + cls, textContent: easy && label === 'Need help' ? 'I need help' : label });
+      // a small pin in the corner shows that the location is in the message
+      a.fill = () => { a.href = smsHref(numbers, message + (fresh() ? ' My location: ' + spot.link : '')); a.classList.toggle('pin', !!fresh()); };
+      a.fill();
+      return a;
+    });
+  findMe(() => links.forEach(a => a.fill()));
+  return el('div', { className: 'status' }, ...links);
+}
+async function locationToggle() {
+  store.set('loc', !store.get('loc'));
+  spot = null;
+  show('me');
+  findMe();
+}
+// ---- National Weather Service alerts ----
+const nearby = () => store.get('place') || data.area || { lat: 39.8, lon: -76.98 };
+const activeAlerts = () => (store.get('alerts')?.list || []).filter(x => !x.until || Date.parse(x.until) > Date.now());
+async function fetchAlerts() {
+  const at = nearby();
+  const res = await fetch(`https://api.weather.gov/alerts/active?point=${(+at.lat).toFixed(4)},${(+at.lon).toFixed(4)}`, { headers: { Accept: 'application/geo+json' } });
+  if (!res.ok) return;
+  const list = ((await res.json()).features || []).map(x => x.properties).filter(x => x && x.event && x.status !== 'Test')
+    .map(x => ({ event: x.event, headline: x.headline || '', text: x.description || '', todo: x.instruction || '', until: x.ends || x.expires || '' }));
+  store.set('alerts', { at: Date.now(), list });
+}
+function alertBanner() {
+  const slot = el('div', {});
+  const draw = () => {
+    const list = activeAlerts();
+    slot.hidden = !list.length;
+    if (list.length) slot.replaceChildren(el('button', { type: 'button', className: 'alert', onclick: () => show('alerts') },
+      el('b', { textContent: '⚠ ' + list[0].event + (list.length > 1 ? ` (+${list.length - 1})` : '') }), el('span', { textContent: '›' })));
+  };
+  draw();
+  fetchAlerts().then(draw).catch(() => {});
+  return slot;
+}
+function alertsPage() {
+  const saved = store.get('alerts');
+  return [header('Weather alerts'), saved && p('Checked ' + new Date(saved.at).toLocaleString(), 'dim'),
+    ...activeAlerts().map(x => card(h('h3', x.event), p(x.headline, 'dim'), x.todo && el('p', { textContent: x.todo, style: 'white-space:pre-wrap;font-weight:600' }),
+      el('p', { textContent: x.text, style: 'white-space:pre-wrap' }))),
+    !activeAlerts().length && p('No alerts right now.', 'dim')].filter(Boolean);
+}
+// ---- the out-of-area contact ----
+function awayCard() {
+  const line = store.get('me').away;
+  if (!line || !numberIn(line)) return card(h('h3', 'Out-of-area contact'), p('One person far from home. When local calls jam, everyone checks in with them.', 'dim'), button('Add under My details', () => show('setup'), 'light'));
+  const number = dial(numberIn(line));
+  return card(h('h3', 'Out-of-area contact'), p(line), el('a', { className: 'tel', href: 'tel:' + number, textContent: 'Call' }), ' ',
+    el('a', { className: 'tel', href: smsHref([number], 'Checking in. I’m OK. Please pass it on to the family.'), textContent: 'Text a check-in' }));
+}
+// Photos the owners published, matched to a contact by name.
+const photoOf = name => Object.entries(data.photos || {}).find(([who]) => who.trim().toLowerCase() === (name || '').trim().toLowerCase())?.[1];
+const face = (name, size) => photoOf(name)
+  ? el('img', { className: 'face', src: photoOf(name), alt: '', style: `width:${size}px;height:${size}px` })
+  : el('span', { className: 'face', textContent: (name || '?').trim().charAt(0).toUpperCase(), style: `width:${size}px;height:${size}px;font-size:${size / 2.4}px`, ariaHidden: 'true' });
+const nameIn = line => line.replace(numberIn(line), '').replace(/[\s:,\-–]+$/, '').trim();
 // The first saved contact gets a one-tap call button.
 function callFirst() {
   const line = store.get('me').people.find(numberIn);
-  if (!line) return button('Add a family phone number', () => show('setup'), 'add');
-  const name = line.replace(numberIn(line), '').replace(/[\s:,\-–]+$/, '').trim();
-  return el('a', { className: 'send call', href: 'tel:' + dial(numberIn(line)), textContent: 'Call ' + (name || numberIn(line)) });
+  if (!line) return button('＋ Add a family phone number', () => show('setup'), 'add');
+  const name = nameIn(line);
+  return el('a', { className: 'send call', href: 'tel:' + dial(numberIn(line)) }, photoOf(name) && face(name, 34), 'Call ' + (name || numberIn(line)));
 }
 function navigateButton() {
   const to = encodeURIComponent(data.navAddress || data.meetingPlace);
@@ -342,8 +491,9 @@ function printPlan() {
     p('If nothing happens, open Family Hub in Safari or Chrome and print from there.', 'dim noprint'),
     el('div', { className: 'sheet' }, h('small', 'FAMILY EMERGENCY PLAN'), h('h1', f.title), p(f.subtitle),
       ...part(f.sections[0]), ...part(f.sections[1]),
+      ...(data.backup ? [h('h3', 'Backup: ' + data.backup.heading), p(data.backup.name + ' house: ' + data.backup.address), p(data.backup.note)] : []),
       h('h3', 'First'), p('☐ Get safe   ☐ Check on everyone   ☐ Text, don’t call   ☐ Grab medications'),
-      h('h3', 'Numbers'), p('Emergency 911'), p('Poison Help 1-800-222-1222'), ...people.map(x => p(x)), p('______________________   ______________'))];
+      h('h3', 'Numbers'), p('Emergency 911'), p('Poison Help 1-800-222-1222'), ...people.map(x => p(x)), ...(store.get('me').away ? [p('Out of area: ' + store.get('me').away)] : []), p('______________________   ______________'))];
 }
 function offlineBadge() {
   const box = el('span', { className: 'ready', textContent: 'Saving…' });
@@ -360,7 +510,7 @@ function textSize() { document.body.classList.toggle('big', !!store.get('big'));
 const sizeButton = () => button(store.get('big') ? 'Larger text: on' : 'Larger text: off', () => { store.set('big', !store.get('big')); textSize(); show(page); });
 
 // The first screen is a few big buttons; each opens a short page. The button names come with the family's content.
-const rowNames = { 'comp-directions': 'Directions', 'family-jobs': 'Family jobs', flyer: 'Family plan', maps: 'Maps', me: 'Emergency contacts' };
+const rowNames = { 'comp-directions': 'Directions', 'family-jobs': 'Family jobs', flyer: 'Family plan', maps: 'Maps', me: 'Emergency contacts', 's-house': 'Shutoffs & house info' };
 function emergencyRow(id, open) {
   const stack = kids => el('div', { style: 'display:flex;flex-direction:column;gap:12px' }, ...kids);
   const c = data.cards[id];
@@ -370,7 +520,8 @@ function emergencyRow(id, open) {
 function emergency(which) {
   const group = data.groups[which];
   return [el('div', { className: 'top' }, button('‹ Back', back), h('h1', group[0])),
-    ...group[2].map(id => emergencyRow(id, group[2].length === 1))];
+    group[2].includes('me') && awayCard(),
+    ...group[2].map(id => emergencyRow(id, group[2].length === 1))].filter(Boolean);
 }
 
 // ---- moving around ----
@@ -381,7 +532,7 @@ function drawBar() {
   if (!bar.isConnected) document.body.append(bar);
   const on = [page, ...[...trail].reverse()].find(x => tabs.includes(x) && x !== 'home') || 'home';
   const tab = (to, icon, word) => el('button', { type: 'button', className: to === on ? 'on' : '', onclick: () => show(to) }, el('i', { textContent: icon }), word);
-  bar.hidden = !store.get('me');
+  bar.hidden = !store.get('me') || !captain();
   bar.replaceChildren(tab('home', '⌂', 'Home'), tab('go', '➤', goGroup()[0].replace(/^Go to /, '')), tab('supplies', '▦', 'Supplies'), tab('me', '☺', 'Me'));
 }
 // One spare history entry lets the phone's Back button step back inside the app instead of closing it.
@@ -405,7 +556,11 @@ function show(next) {
   else if (page === 'setup') setup();
   else if (page === 'home') home();
   else if (page === 'go') app.replaceChildren(...goPage());
+  else if (page === 'more') app.replaceChildren(...morePage());
+  else if (page === 'captain') app.replaceChildren(...captainPage());
   else if (page === 'me') app.replaceChildren(...mePage());
+  else if (page === 'first') app.replaceChildren(...firstPlace());
+  else if (page === 'alerts') app.replaceChildren(...alertsPage());
   else if (page === 'print') app.replaceChildren(...printPlan());
   else if (page === 'plan') app.replaceChildren(header('Family plan'), ...plan());
   else if (page.startsWith('supplies')) app.replaceChildren(...supplies(...page.split('/').slice(1)));
