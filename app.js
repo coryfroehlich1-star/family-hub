@@ -592,7 +592,7 @@ const trusted = [
 const learnRows = () => [row('Threat watch', 'Calm, Watch or Act', 'threat'), row('Educate yourself', 'CPR, fire, water and more', 'learn'), row('Links and videos', 'How-to video and trusted sites', 'links')];
 function learnPage(which) {
   const t = topics[which];
-  if (!t) return [header('Educate yourself'), ...topics.map((x, i) => row(x[0], x[1], 'learn/' + i))];
+  if (!t) return [header('Educate yourself'), ...topics.map((x, i) => row(x[0], x[1], 'learn/' + i)), row('Survival basics', 'Water, warmth, shelter, signaling', 'survival')];
   const list = lines => card(...lines.map(x => p(x)));
   return [header(t[0]), list(t[2]), captain() && h('h2', 'More detail for captains'), captain() && list(t[3])].filter(Boolean);
 }
@@ -604,6 +604,70 @@ function linksPage() {
 }
 // A saved link is one line: the title, then the address.
 const splitLink = line => { const at = line.search(/https:\/\//i); return at < 0 ? [line, ''] : [line.slice(0, at).replace(/[\s:|]+$/, '') || line.slice(at), line.slice(at).trim()]; };
+
+// ---- survival basics ----
+// Our own wording from public guidance. Title, note, everyone's list, more detail, what to look up in a survival handbook.
+const survival = [
+  ['Water', 'Finding, storing and making it safe', [
+    'Use stored water first: at least 1 gallon per person per day.',
+    'Don’t ration drinking water. Cut back on washing and cooking instead.',
+    'Unsure it is safe? Boil it for 1 minute.',
+    'Never drink flood water, sea water or water with fuel or chemicals in it.'], [
+    'Hidden supplies at home: the water heater tank, melted ice cubes and liquid from canned food.',
+    'Turn off the main water valve if the city supply may be contaminated.',
+    'Rain or stream water: strain it through cloth, then boil or disinfect it.',
+    'Bleach amounts are under Safe water in Educate yourself.'], 'water: finding, collecting and purifying it'],
+  ['Staying warm', 'Layers, dry clothes, one room', [
+    'Get dry. Wet clothes pull heat away fast.',
+    'Wear layers and cover your head and hands.',
+    'Sit on something insulating, not bare ground.',
+    'Gather everyone in one room.',
+    'Never heat indoors with a grill, camp stove or generator.'], [
+    'Cold warning signs: hard shivering, clumsiness, slurred speech, confusion. Call 911.',
+    'Warm the chest and body first, with dry blankets. Don’t rub arms or legs.',
+    'Sweet warm drinks only if fully awake. No alcohol.',
+    'Frostbite: don’t rub it, and don’t rewarm it if it may freeze again.',
+    'Block drafts and close unused rooms. Keep a carbon monoxide alarm on.'], 'cold climates and keeping warm'],
+  ['Shelter', 'When home isn’t safe', [
+    'Stay home if it is safe. Leave if officials say to, or if there is fire, gas or serious damage.',
+    'Go to the family meeting place if you can get there safely.',
+    'Stuck in a car: stay with it, and run the engine only with the tailpipe clear.'], [
+    'Outdoors, get out of wind and rain first, then insulate yourself from the ground.',
+    'Avoid low ground that can flood and trees with dead limbs.',
+    'A tarp over a tied rope makes a quick roof. A small space holds heat better.',
+    'In a stuck car, run the engine about 10 minutes an hour with a window cracked.'], 'shelters and where to site them'],
+  ['Fire', 'Outdoors only, safely', [
+    'Build fires outside only, well away from the house, tents and branches.',
+    'Keep water or dirt beside it and never leave it alone.',
+    'Never use gasoline to start or boost a fire.'], [
+    'Keep lighters and waterproof matches in each go-bag.',
+    'Build up in steps: dry tinder, then small sticks, then larger wood.',
+    'Check for burn bans and dry, windy weather first.',
+    'Drown it, stir, and feel for heat before you leave.'], 'fire making and fuel'],
+  ['First aid', 'Call 911 first', [
+    'Check that it is safe for you before you help.',
+    'Call 911 and follow what the dispatcher says.',
+    'Don’t move someone with a head, neck or back injury unless they are in danger.',
+    'Keep them warm and calm until help arrives.'], [
+    'Note what happened, when, and any medicines or allergies.',
+    'Possible broken bone: hold it still the way you found it.',
+    'Keep a stocked first aid kit at home and in each car.',
+    'CPR, choking, bleeding and burns are under Educate yourself.'], 'health and first aid. Check older advice against current training'],
+  ['Signaling for help', 'Three of anything', [
+    'Try 911 even with a weak signal. A text may get through when a call won’t.',
+    'Three of anything means distress: three whistle blasts, three flashes, three fires far apart.',
+    'Stay where you are if people know where to look.'], [
+    'Keep a whistle and flashlight in each go-bag. A whistle carries farther than shouting.',
+    'SOS by light: three short, three long, three short.',
+    'A mirror can flash an aircraft. Bright cloth or large ground letters help too.',
+    'Save battery: low power mode, and check messages at set times.'], 'signaling and rescue'],
+];
+function survivalPage(which) {
+  const t = survival[which];
+  if (!t) return [header('Survival basics'), ...survival.map((x, i) => row(x[0], x[1], 'survival/' + i)), p('Works without signal.', 'dim')];
+  const list = lines => card(...lines.map(x => p(x)));
+  return [header(t[0]), list(t[2]), ...(detail ? [h('h2', 'More detail'), list(t[3]), h('h2', 'In your handbook'), list(['Look up ' + t[4] + '.'])] : [])];
+}
 
 // ---- threat watch ----
 // Public feeds, collected every hour by the repository's scheduled job. Nothing about the family is sent anywhere.
@@ -704,16 +768,19 @@ function threatPage() {
     p('Levels follow fixed rules. Internet: the SANS level. Health: Watch when a WHO report from the last 30 days names the US. Disasters: a local weather warning is Act, another local alert or a US red alert is Watch.', 'dim'),
     levels, updated].filter(Boolean);
 }
+// Whether this phone's first name gets the full detail. Answers true when that changes.
+async function checkDetail() {
+  const first = (store.get('me')?.name || '').trim().split(/\s+/)[0].toLowerCase();
+  if (first === detailFor) return false;
+  const print = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(first));
+  detail = DETAIL.includes([...new Uint8Array(print)].map(x => x.toString(16).padStart(2, '0')).join(''));
+  detailFor = first;
+  return true;
+}
 // Draw what the phone already has, then again as newer information arrives.
 async function refreshThreat() {
   const redraw = () => { if (page === 'threat') app.replaceChildren(...threatPage()), textSize(); };
-  const first = (store.get('me')?.name || '').trim().split(/\s+/)[0].toLowerCase();
-  if (first !== detailFor) {
-    const print = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(first));
-    detail = DETAIL.includes([...new Uint8Array(print)].map(x => x.toString(16).padStart(2, '0')).join(''));
-    detailFor = first;
-    redraw();
-  }
+  if (await checkDetail()) redraw();
   fetchAlerts().then(redraw).catch(() => {});
   try {
     const res = await fetch(THREAT_URL, { cache: 'no-cache', signal: AbortSignal.timeout(8000) });
@@ -764,6 +831,11 @@ function show(next) {
   else if (page === 'maps') app.replaceChildren(header('Maps'), ...maps());
   else if (page.startsWith('learn')) app.replaceChildren(...learnPage(page.split('/')[1]));
   else if (page === 'threat') { app.replaceChildren(...threatPage()); if (!same) refreshThreat(); }
+  else if (page.startsWith('survival')) {
+    const draw = () => app.replaceChildren(...survivalPage(page.split('/')[1]));
+    draw();
+    checkDetail().then(changed => { if (changed && page === next) draw(), textSize(); });
+  }
   else if (page === 'links') app.replaceChildren(...linksPage());
   else if (page.startsWith('card/')) app.replaceChildren(...cardPage(page.slice(5)));
   else app.replaceChildren(...emergency(page.split('/')[1]));
