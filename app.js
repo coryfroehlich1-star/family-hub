@@ -209,6 +209,7 @@ function morePage() {
     row('Power is out', 'What to do', 'emergency/' + at('s-grid')),
     row('My medical card', 'Stays on your phone', 'card/medical'),
     row('My details', 'Your name, address and family numbers', 'setup'),
+    ...learnRows(),
     el('a', { className: 'send', href: smsHref([], `Here’s my photo for Family Hub. My name is ${store.get('me')?.name || ''}`.trim()), textContent: 'Send my photo' }),
     p('Opens a text. Pick who keeps Family Hub up to date, attach your picture, then tap Send.', 'dim'),
     el('a', { className: 'send', href: 'tel:18002221222', textContent: 'Poison Help: 1-800-222-1222' }),
@@ -236,6 +237,7 @@ function home() {
     el('div', { className: 'top' }, h('h1', 'Family Hub'), temp, offlineBadge()),
     alertBanner(), calls(), textFamily(), callFirst(),
     el('div', { className: 'tiles' }, ...tiles.filter(Boolean)),
+    ...learnRows(),
     bioCard());
   weather(temp);
 }
@@ -526,6 +528,83 @@ function emergency(which) {
     ...group[2].map(id => emergencyRow(id, group[2].length === 1))].filter(Boolean);
 }
 
+// ---- learning ----
+// Each topic: title, note, the basics everyone sees, and extra detail for the people in charge.
+const topics = [
+  ['CPR and choking', 'What to do before help arrives', [
+    'Not responding and not breathing normally: call 911 and put the phone on speaker.',
+    'Adult: push hard and fast in the middle of the chest, about 2 inches deep, 100 to 120 times a minute. Don’t stop until help takes over.',
+    'Use an AED as soon as there is one. It talks you through it.',
+    'Choking and can’t cough, speak or breathe: 5 back blows, then 5 belly thrusts. Repeat.'], [
+    'Children and babies need breaths too: 30 pushes, then 2 breaths.',
+    'Choking baby under 1: 5 back blows, then 5 chest thrusts. No belly thrusts.',
+    'If a choking person passes out, call 911 and start CPR.',
+    'Pregnant, or too large to reach around: use chest thrusts instead of belly thrusts.']],
+  ['Bleeding and burns', 'Basic first aid', [
+    'Heavy bleeding: call 911 and press hard on the wound with a cloth. Don’t lift to look.',
+    'Burn: cool it under cool running water for 20 minutes. No ice or butter.',
+    'Take off rings and tight things near a burn before it swells.'], [
+    'Bleeding from an arm or leg that pressure won’t stop: put a tourniquet 2 to 3 inches above the wound, not on a joint. Tighten until it stops and note the time.',
+    'Get care for burns that are deep, larger than your palm, or on the face, hands, feet, groin or a joint.',
+    'Shock (pale, clammy, confused): lay them flat, keep them warm, call 911.']],
+  ['Fire at home', 'Alarms, escape and extinguishers', [
+    'Get out, stay out, then call 911.',
+    'Test smoke alarms every month.',
+    'Know two ways out of each room and one meeting spot outside.',
+    'Stay low under smoke. Feel a door before opening it.'], [
+    'Walk the escape plan with everyone twice a year, once at night.',
+    'Extinguisher, only for a small fire with a way out behind you: pull, aim low, squeeze, sweep.',
+    'Grease fire: slide a lid on and turn off the heat. Never water.',
+    'Replace smoke alarms after 10 years.']],
+  ['Power outage', 'Food, heat and carbon monoxide', [
+    'Generators, grills and camp stoves go outside only, at least 20 feet from doors and windows.',
+    'Keep the fridge shut: food stays cold about 4 hours. A full freezer holds about 48 hours.',
+    'Headache, dizziness or sleepiness indoors: get to fresh air and call 911.'], [
+    'Put battery carbon monoxide alarms on every sleeping level.',
+    'When in doubt, throw food out. Never taste it to check.',
+    'Anyone on powered medical equipment needs a backup power plan now.',
+    'Unplug electronics. Leave one light on so you know when power returns.']],
+  ['Safe water', 'Storing and treating water', [
+    'Store at least 1 gallon per person per day.',
+    'Unsafe tap water: use bottled, or boil it at a rolling boil for 1 minute.',
+    'Never drink flood water.'], [
+    'Can’t boil: use unscented household bleach. Per gallon, 8 drops of 6% or 6 drops of 8.25%. Stir and wait 30 minutes.',
+    'Cloudy water: filter it through a clean cloth first and double the drops.',
+    'Boiling and bleach do not remove fuel or chemicals. Use other water.',
+    'Above 6,500 feet, boil for 3 minutes.']],
+  ['Severe weather', 'Watch or warning, where to go', [
+    'A watch means it could happen. A warning means act now.',
+    'Tornado warning: lowest floor, inside room, away from windows. Cover your head.',
+    'Flooded road: turn around.',
+    'Thunder: stay indoors until 30 minutes after the last one.'], [
+    'Keep phone emergency alerts on and have a battery weather radio.',
+    'Mobile home or car in a tornado warning: get to a sturdy building.',
+    'Winter storm: fill medications early and keep the car fuel tank at least half full.',
+    'Decide before the storm who checks on which relatives.']],
+];
+const trusted = [
+  ['How to use Family Hub (video)', 'how-to.mp4'],
+  ['Hands-only CPR', 'https://cpr.heart.org/en/cpr-courses-and-kits/hands-only-cpr'],
+  ['Red Cross classes', 'https://www.redcross.org/take-a-class'],
+  ['Ready.gov: make a plan', 'https://www.ready.gov/plan'],
+  ['CDC: safe water in an emergency', 'https://www.cdc.gov/water-emergency/about/index.html'],
+];
+const learnRows = () => [row('Educate yourself', 'CPR, fire, water and more', 'learn'), row('Links and videos', 'How-to video and trusted sites', 'links')];
+function learnPage(which) {
+  const t = topics[which];
+  if (!t) return [header('Educate yourself'), ...topics.map((x, i) => row(x[0], x[1], 'learn/' + i))];
+  const list = lines => card(...lines.map(x => p(x)));
+  return [header(t[0]), list(t[2]), captain() && h('h2', 'More detail for captains'), captain() && list(t[3])].filter(Boolean);
+}
+function linksPage() {
+  const link = ([title, url]) => el('a', { className: 'send', href: url, target: '_blank', rel: 'noopener', textContent: title });
+  const family = (data.links || []).map(splitLink).filter(x => /^https:\/\//i.test(x[1]));
+  return [header('Links and videos'), family.length && h('h2', 'From the family'), ...family.map(link),
+    family.length && h('h2', 'Trusted sources'), ...trusted.map(link), p('Websites need internet.', 'dim')].filter(Boolean);
+}
+// A saved link is one line: the title, then the address.
+const splitLink = line => { const at = line.search(/https:\/\//i); return at < 0 ? [line, ''] : [line.slice(0, at).replace(/[\s:|]+$/, '') || line.slice(at), line.slice(at).trim()]; };
+
 // ---- moving around ----
 const tabs = ['home', 'go', 'supplies', 'me'];
 let trail = [];
@@ -567,6 +646,8 @@ function show(next) {
   else if (page === 'plan') app.replaceChildren(header('Family plan'), ...plan());
   else if (page.startsWith('supplies')) app.replaceChildren(...supplies(...page.split('/').slice(1)));
   else if (page === 'maps') app.replaceChildren(header('Maps'), ...maps());
+  else if (page.startsWith('learn')) app.replaceChildren(...learnPage(page.split('/')[1]));
+  else if (page === 'links') app.replaceChildren(...linksPage());
   else if (page.startsWith('card/')) app.replaceChildren(...cardPage(page.slice(5)));
   else app.replaceChildren(...emergency(page.split('/')[1]));
   textSize();

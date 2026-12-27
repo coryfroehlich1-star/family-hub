@@ -103,6 +103,7 @@ function section(key, from = data) {
   if (kind === 'have' || kind === 'need') return (from.supplies[kind].find(g => g[0] === name) || [name]).slice(1);
   if (kind === 'level') return [from.supplies.levels[+name].have];
   if (kind === 'photo') return [from.photos?.[name] || ''];
+  if (kind === 'links') return from.links || [];
   if (name === 'intro') return [from.flyer.intro];
   return from.flyer.sections[+name].slice(1);
 }
@@ -118,6 +119,7 @@ function label(key) {
   if (kind === 'need') return 'Still need: ' + name;
   if (kind === 'level') return data.supplies.levels[+name].label + ' on hand';
   if (kind === 'photo') return 'Photo: ' + name;
+  if (kind === 'links') return 'Links and videos';
   return name === 'intro' ? 'Family plan: opening' : 'Family plan: ' + data.flyer.sections[+name][0];
 }
 const number = s => parseFloat(String(s).replace(/,/g, ''));
@@ -136,7 +138,8 @@ function applyDraft(target) {
     } else if (kind === 'photo') {
       target.photos = { ...target.photos };
       if (lines[0]) target.photos[name] = lines[0]; else delete target.photos[name];
-    } else if (name === 'intro') target.flyer.intro = lines.join(' ');
+    } else if (kind === 'links') target.links = lines;
+    else if (name === 'intro') target.flyer.intro = lines.join(' ');
     else target.flyer.sections[+name] = [target.flyer.sections[+name][0], ...lines];
   }
   if (Object.keys(draft()).some(k => /^(have|need|level):/.test(k))) target.supplies.asOf = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -187,6 +190,7 @@ function editMenu() {
     link('Still need', 'Check things off as we get them', 'edit/need'),
     link('Family plan', 'Change the wording or directions', 'edit/flyer'),
     link('Family photos', 'Add the pictures people send you', 'edit/photos'),
+    link('Links and videos', 'Add pages and videos for everyone', 'edit/links'),
     card(h('h3', changes.length ? `${changes.length} ${changes.length === 1 ? 'change' : 'changes'} not published` : 'Nothing to publish'),
       ...changes.map(k => p(label(k), 'dim')), send, note,
       data.published && p('Last published ' + new Date(data.published).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), 'dim'),
@@ -263,6 +267,21 @@ function editPhotos() {
       button('Remove', () => { change('photo:' + n, ['']); show('edit/photos'); })))),
     card(el('label', { className: 'f' }, 'Name', name), el('p', {}), el('label', { className: 'f' }, 'Photo', file), note));
 }
+function editLinks() {
+  const lines = current('links');
+  const save = next => { change('links', next); show('edit/links'); };
+  const title = el('input', { type: 'text', placeholder: 'What it is', maxLength: 60 });
+  const url = el('input', { type: 'url', placeholder: 'https://', autocapitalize: 'none' });
+  const note = p('', 'dim');
+  app.replaceChildren(back2('Links and videos', 'edit'), p('Paste a web page or video address. Publish when you’re done.', 'dim'),
+    ...lines.map((line, i) => card(h('h3', splitLink(line)[0]), p(splitLink(line)[1], 'dim'), button('Remove', () => save(lines.filter((_, n) => n !== i))))),
+    card(el('label', { className: 'f' }, 'Title', title), el('p', {}), el('label', { className: 'f' }, 'Address', url), el('p', {}),
+      button('Add', () => {
+        const to = url.value.trim();
+        if (!title.value.trim() || !/^https:\/\/\S+$/i.test(to)) return note.textContent = 'Enter a title and an address that starts with https://';
+        save([...lines, title.value.trim() + ' ' + to]);
+      }, 'light'), note));
+}
 function ownerScreen(next) {
   if (next === 'owner' || !owner) return ownerSignIn();
   const what = next.slice(5);
@@ -270,5 +289,6 @@ function ownerScreen(next) {
   else if (what === 'have' || what === 'need') pick(what);
   else if (what === 'flyer') editPlan();
   else if (what === 'photos') editPhotos();
+  else if (what === 'links') editLinks();
   else editList(what);
 }
