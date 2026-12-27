@@ -807,7 +807,7 @@ function bookPage(book, which) {
 }
 
 // ---- ask ----
-// Searches what is already in the app. Nothing typed here is saved or sent anywhere.
+// Searches what is already in the app. Questions are kept on this phone for review, and sent only if the person taps Send.
 let asked = '';
 const skip = new Set('a an the i im my me we our is are am has have had do does did what how to of in on for with and or if it its be can should need help get there someone somebody who when where why this that out up not no'.split(' '));
 const alike = { blood: 'bleed', cut: 'bleed wound', hurt: 'wound', electricity: 'power', electric: 'power', blackout: 'power outage', outage: 'power', freezing: 'warm cold', cold: 'cold warm', hot: 'heat', temperature: 'fever', infant: 'baby', kid: 'children', child: 'children', throwing: 'vomit', puke: 'vomit', sick: 'fever vomit', breathe: 'breathing', gas: 'gas monoxide', twister: 'tornado', storm: 'storm tornado', quake: 'earthquake', radiation: 'nuclear', medicine: 'medicine medication', pills: 'medicine', phone: 'call', number: 'call', meet: 'meeting', go: 'meeting', food: 'food', drink: 'water', choke: 'choking', broken: 'broken splint', bite: 'bite' };
@@ -838,9 +838,28 @@ function find(question) {
     return { ...x, line: lines[0]?.[1] || '', score: covered * 10 + score(x.title) * 8 + (lines[0]?.[0] || 0) * 3 };
   }).filter(x => x.score).sort((a, b) => b.score - a.score).slice(0, 5);
 }
+// The review list: one entry per question, newest first.
+function keepQuestion(question) {
+  const q = question.trim().replace(/\s+/g, ' ').slice(0, 120);
+  if (q.length < 3) return;
+  const top = find(q)[0];
+  const rest = store.get('asks', []).filter(x => x.q.toLowerCase() !== q.toLowerCase());
+  store.set('asks', [{ q, got: top ? top.title : '' }, ...rest].slice(0, 30));
+}
+function reviewList(redraw) {
+  const asks = store.get('asks', []);
+  if (!asks.length) return el('div', {});
+  const lines = asks.map(x => x.q + ' → ' + (x.got || 'nothing found'));
+  return el('div', { className: 'results' }, h('h2', `Questions to review (${asks.length})`), card(...lines.map(x => p(x))),
+    el('a', { className: 'send', href: smsHref([], 'Family Hub questions to review:\n' + lines.join('\n')), textContent: 'Send these for review' }),
+    p('Saved on this phone. Opens a text so you can check it before sending. Pick who keeps Family Hub up to date.', 'dim'),
+    button('Clear this list', () => { store.set('asks', []); redraw(); }));
+}
 function askPage() {
   const box = el('input', { type: 'text', value: asked, placeholder: 'What do you need help with?', autocomplete: 'off', enterKeyHint: 'search', ariaLabel: 'Ask Family Hub' });
   const results = el('div', { className: 'results' });
+  const review = el('div', {});
+  const drawReview = () => review.replaceChildren(reviewList(drawReview));
   const draw = () => {
     asked = box.value;
     if (!asked.trim()) return results.replaceChildren(
@@ -848,13 +867,15 @@ function askPage() {
       p('Type, or use your keyboard’s microphone. Works without signal.', 'dim'));
     const found = find(asked);
     results.replaceChildren(el('a', { className: 'send help', href: 'tel:911', textContent: 'Call 911' }),
-      ...found.map(x => el('button', { type: 'button', className: 'card hit', onclick: () => show(x.to) }, el('small', { textContent: x.from }), el('b', { textContent: x.title + ' ›' }), el('span', { textContent: x.line }))),
+      ...found.map(x => el('button', { type: 'button', className: 'card hit', onclick: () => { keepQuestion(box.value); show(x.to); } }, el('small', { textContent: x.from }), el('b', { textContent: x.title + ' ›' }), el('span', { textContent: x.line }))),
       ...(found.length ? [] : [p('Nothing found. Try one word, like bleeding, water or power.', 'dim')]));
   };
   box.oninput = draw;
+  box.onchange = () => { keepQuestion(box.value); drawReview(); };
   box.onkeydown = e => { if (e.key === 'Enter') box.blur(); };
   draw();
-  return [header('Ask Family Hub'), box, results];
+  drawReview();
+  return [header('Ask Family Hub'), box, results, review];
 }
 const askButton = () => button('🔍 Ask Family Hub', () => show('ask'), 'ask');
 
