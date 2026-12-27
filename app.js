@@ -592,7 +592,7 @@ const trusted = [
 const learnRows = () => [row('Threat watch', 'Calm, Watch or Act', 'threat'), row('Educate yourself', 'CPR, fire, water and more', 'learn'), row('Links and videos', 'How-to video and trusted sites', 'links')];
 function learnPage(which) {
   const t = topics[which];
-  if (!t) return [header('Educate yourself'), ...topics.map((x, i) => row(x[0], x[1], 'learn/' + i)), row('Survival basics', 'Priorities, water, warmth, kit and more', 'survival')];
+  if (!t) return [header('Educate yourself'), ...topics.map((x, i) => row(x[0], x[1], 'learn/' + i)), row('Survival basics', 'Priorities, water, warmth, rescue and more', 'survival')];
   const list = lines => card(...lines.map(x => p(x)));
   return [header(t[0]), list(t[2]), captain() && h('h2', 'More detail for captains'), captain() && list(t[3])].filter(Boolean);
 }
@@ -618,7 +618,7 @@ const survival = [
     'Rule of threes, roughly: 3 minutes without air, 3 days without water, 3 weeks without food.',
     'What keeps people going: the will to live first, then knowledge, then gear.',
     'Stay with a wreck or vehicle if it is safe. It is easier to spot and gives shelter.',
-    'Before a trip, tell someone your route and when you will be back.'], 'Essentials and Strategy chapters'],
+    'Before a trip, tell someone your route and when you will be back.'], 'Essentials and Strategy, pages 12 to 61'],
   ['Water', 'Finding, storing and making it safe', [
     'Use stored water first: at least 1 gallon per person per day.',
     'Don’t ration drinking water. Save sweat instead: rest in shade, sip, and cut back on cooking and washing.',
@@ -628,7 +628,7 @@ const survival = [
     'Turn off the main water valve if the city supply may be contaminated.',
     'Outdoors, look in valley bottoms, collect rain and dew, or dig in a dry stream bed. Treat whatever you find.',
     'Melt ice or snow before drinking it, and never drink urine.',
-    'Bleach amounts are under Safe water in Educate yourself.'], 'Essentials chapter, water'],
+    'Bleach amounts are under Safe water in Educate yourself.'], 'Essentials, pages 12 to 49'],
   ['Staying warm', 'Layers, dry clothes, one room', [
     'Get dry. Wet clothes pull heat away fast.',
     'Wear layers and cover your head and hands.',
@@ -640,7 +640,7 @@ const survival = [
     'Warm the chest and body first, with dry blankets. Don’t rub arms or legs.',
     'Sweet warm drinks only if fully awake. No alcohol.',
     'Frostbite: don’t rub it, and don’t rewarm it if it may freeze again.',
-    'Block drafts and close unused rooms. Keep a carbon monoxide alarm on.'], 'Climate and Terrain chapter, cold regions'],
+    'Block drafts and close unused rooms. Keep a carbon monoxide alarm on.'], 'Climate and Terrain, pages 62 to 107'],
   ['Shelter', 'When home isn’t safe', [
     'Stay home if it is safe. Leave if officials say to, or if there is fire, gas or serious damage.',
     'Go to the family meeting place if you can get there safely.',
@@ -649,15 +649,16 @@ const survival = [
     'Avoid low ground that can flood and trees with dead limbs.',
     'A tarp over a tied rope makes a quick roof. A small space holds heat better.',
     'Give a snow shelter an air hole, especially with a flame inside.',
-    'In a stuck car, run the engine about 10 minutes an hour with a window cracked.'], ''],
+    'In a stuck car, run the engine about 10 minutes an hour with a window cracked.'], 'Camp Craft, pages 244 to 347'],
   ['Fire', 'Outdoors only, safely', [
     'Build fires outside only, well away from the house, tents and branches.',
     'Keep water or dirt beside it and never leave it alone.',
-    'Never use gasoline to start or boost a fire.'], [
+    'Never use gasoline to start or boost a fire.',
+    'Order: tinder, then pencil-thin kindling, then fuel logs.'], [
     'Keep lighters and waterproof matches in each go-bag.',
     'Build up in steps: dry tinder, then small sticks, then larger wood.',
     'Check for burn bans and dry, windy weather first.',
-    'Drown it, stir, and feel for heat before you leave.'], ''],
+    'Drown it, stir, and feel for heat before you leave.'], 'Camp Craft, pages 244 to 347'],
   ['First aid', 'Call 911 first', [
     'Check that it is safe for you before you help.',
     'Call 911 and follow what the dispatcher says.',
@@ -666,8 +667,10 @@ const survival = [
     'Treat in this order: breathing, bleeding, wounds, broken bones, shock.',
     'Note what happened, when, and any medicines or allergies.',
     'Possible broken bone: hold it still the way you found it.',
+    'Heat stroke (hot, confused, collapsing) is an emergency: call 911 and cool them fast. Heavy sweating and cramps: shade, rest and water.',
+    'Snakebite: stay still and call 911. Don’t cut or suck the bite.',
     'Keep a stocked first aid kit at home and in each car.',
-    'CPR, choking, bleeding and burns are under Educate yourself.'], ''],
+    'CPR, choking, bleeding and burns are under Educate yourself.'], 'Health, pages 392 to 479'],
   ['Signaling for help', 'Three of anything', [
     'Try 911 even with a weak signal. A text may get through when a call won’t.',
     'Three of anything means distress: three whistle blasts, three flashes, three fires far apart.',
@@ -675,15 +678,17 @@ const survival = [
     'Keep a whistle and flashlight in each go-bag. A whistle carries farther than shouting.',
     'SOS by light: three short, three long, three short.',
     'On a radio, speak with steady rhythm, speed, volume and pitch.',
+    'Ground letters at least 10 feet long: V need help, X need medical help, Y yes, N no, arrow for the way you went.',
+    'Helicopter: secure loose items, wait for the crew’s signal, approach from the front where the pilot sees you, never near the tail.',
     'A mirror can flash an aircraft. Bright cloth or large ground letters help too.',
-    'Save battery: low power mode, and check messages at set times.'], ''],
+    'Save battery: low power mode, and check messages at set times.'], 'Rescue, pages 504 to 527'],
   ['Car emergencies', 'Water, brakes, railway tracks', [
     'Car going into water: seatbelt off, window open, children out, then you. Do it at once.',
     'Stuck on railway tracks: everyone out right away. Don’t try to save the car.',
     'Brakes fail: foot off the gas, hazard lights on, shift down and slow with the parking brake gently.'], [
     'If the window won’t open, break a side window, not the windshield.',
     'At tracks, move away at an angle toward where the train is coming from, then call the number on the blue crossing sign, or 911.',
-    'Pump the brake pedal, and steer for an uphill lane or soft shoulder.'], 'Strategy chapter, vehicle accidents'],
+    'Pump the brake pedal, and steer for an uphill lane or soft shoulder.'], 'Strategy, pages 50 to 61'],
   ['Survival kit', 'Small things that matter', [
     'Waterproof matches or a lighter, flashlight and whistle.',
     'Water and a way to treat it, and a foil blanket.',
@@ -692,7 +697,42 @@ const survival = [
     'Add a candle, compass, sewing needle and thread, and a magnifying glass.',
     'A small tin holds a pocket kit. Check it and replace old items twice a year.',
     'A phone or GPS helps but can die, so carry a paper map too.',
-    'Pick a pack that puts the weight on your hips.'], 'Essentials chapter, kit and clothing'],
+    'Pick a pack that puts the weight on your hips.'], 'Essentials, pages 12 to 49'],
+  ['Finding your way', 'Sun, stars and getting unlost', [
+    'Lost? Stop. Stay where you are if people will look for you.',
+    'Tell someone your route before you go.',
+    'Keep a paper map and compass. Phones die.'], [
+    'Shadow stick: mark the tip of its shadow, wait 15 to 20 minutes, mark again. The first mark is west, the second east.',
+    'Watch: point the hour hand at the sun. South is halfway to 12 (use 1 in daylight saving time).',
+    'At night, the two stars at the end of the Big Dipper’s cup point to the North Star.',
+    'Thickening high clouds often mean rain is coming. Towering dark clouds mean thunderstorms.'], 'Reading the Signs and On the Move, pages 348 to 391'],
+  ['Wild food', 'When in doubt, don’t eat it', [
+    'Eat stored food first. People last far longer without food than without water.',
+    'Never eat a wild plant or mushroom you can’t identify for certain.',
+    'Short of water? Eat little, since digestion uses it.'], [
+    'Avoid milky sap, bitter or soapy taste, and umbrella-shaped flower clusters.',
+    'Cook meat and fish thoroughly.',
+    'Fishing, hunting and trapping need licenses and have legal limits.',
+    'Preserve extra meat by drying, smoking or salting.'], 'Food, pages 108 to 243'],
+  ['Other disasters', 'Earthquake, wildfire, chemical, nuclear', [
+    'Earthquake: drop, cover and hold on.',
+    'Wildfire or evacuation order: leave early.',
+    'Nuclear blast: don’t look at the flash. Get down, then get inside and stay there.',
+    'Chemical release: follow officials. Get away upwind, or shut yourself inside.'], [
+    'After a quake, expect aftershocks. If you smell gas, get out.',
+    'Nuclear: go to a basement or the middle of a brick or concrete building for at least 24 hours. Remove outer clothes and wash skin and hair, without conditioner.',
+    'Chemical: indoors, shut windows, vents and fans, and seal gaps with plastic and tape.',
+    'Trapped by wildfire: get to water or already burned ground and call 911.',
+    'Illness outbreak: stay apart, keep clean and wear a good mask.'], 'Disasters, pages 528 to 571'],
+  ['On the water', 'Boats and river crossings', [
+    'Wear a life jacket on boats.',
+    'Don’t cross fast or flooded water.',
+    'If a boat overturns but floats, stay with it.',
+    'Never drink sea water.'], [
+    'Abandoning a boat: dress warmly, wear the jacket and step up into the raft if you can.',
+    'Marine radio emergencies go on VHF channel 16.',
+    'If you must cross a stream: pick a wide, slow, straight part, unbuckle your pack’s waist belt, face upstream and use a pole.',
+    'Catch rain for drinking and keep shaded from the sun.'], 'On the Move and Survival at Sea, pages 372 to 391 and 480 to 503'],
 ];
 function survivalPage(which) {
   const t = survival[which];
