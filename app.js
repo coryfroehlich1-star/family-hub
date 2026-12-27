@@ -139,20 +139,47 @@ function setup() {
   const [nameL, name] = field('Your name', 'First name', me.name);
   const [homeL, home] = field('Home address', 'Street, town, ZIP', me.home);
   const [townL, town] = field('Town for weather', 'Town, state', me.town);
-  const [awayL, away] = field('Out-of-area contact', 'Someone far away: name and number', me.away || '');
   const list = el('div', { style: 'display:flex;flex-direction:column;gap:12px' });
   const people = [];
-  const add = value => {
-    const [l, i] = field('Emergency contact ' + (people.length + 1) + (people.length ? '' : ' (gets the Call button on Home)'), 'Name and number', value);
-    people.push(i); list.append(l);
+  // Name and number each get their own box. They are saved as one line, so older details carry over.
+  const checks = [];
+  const contact = (title, value) => {
+    const [nameLabel, who] = field('Name', 'Name', value ? nameIn(value) : '');
+    const [phoneLabel, phone] = field('Phone number', '555-555-5555', numberIn(value || ''));
+    who.setAttribute('aria-label', title + ' name');
+    Object.assign(phone, { type: 'tel', inputMode: 'tel', maxLength: 30 });
+    phone.setAttribute('aria-label', title + ' phone number');
+    const warn = el('div', { className: 'nonum', textContent: '⚠ Add a phone number' });
+    const check = () => { const bad = !!who.value.trim() && !numberIn(phone.value); warn.hidden = !bad; return bad; };
+    who.addEventListener('input', check);
+    phone.addEventListener('input', check);
+    checks.push({ input: phone, check });
+    check();
+    return { box: el('div', { className: 'contact' }, el('h3', { textContent: title }), nameLabel, who, phoneLabel, phone, warn),
+      line: () => (who.value.trim() + ' ' + phone.value.trim()).trim() };
   };
+  const add = value => {
+    const c = contact('Emergency contact ' + (people.length + 1) + (people.length ? '' : ' (gets the Call button on Home)'), value);
+    people.push(c); list.append(c.box);
+  };
+  const away = contact('Out-of-area contact (someone far away)', me.away || '');
   me.people.forEach(add);
   while (people.length < 2) add('');
-  app.replaceChildren(store.get('me') ? header('My details') : h('h1', 'Family Hub'), p('Make it yours. This stays on your phone.'), nameL, homeL, townL, list, awayL,
+  let anyway = false;
+  app.replaceChildren(store.get('me') ? header('My details') : h('h1', 'Family Hub'), p('Make it yours. This stays on your phone.'), nameL, homeL, townL, list, away.box,
     el('div', {}, button('Add another', () => add(''))),
     card(h('h3', 'Already filled in'), ...['Family meeting place: ' + data.meetingPlace, 'Meet-up plan and family jobs', 'Directions and maps', 'Area emergency numbers'].map(t => p('✓  ' + t))),
-    button('Finish setup', () => {
-      store.set('me', { name: name.value.trim(), home: home.value.trim(), town: town.value.trim(), people: people.map(i => i.value.trim()).filter(Boolean), away: away.value.trim() });
+    button('Finish setup', e => {
+      // Stop once at a box with no number. A second tap saves it as it is.
+      const bad = checks.filter(c => c.check());
+      if (bad.length && !anyway) {
+        anyway = true;
+        e.target.textContent = 'Save without the number';
+        bad[0].input.scrollIntoView({ block: 'center' });
+        bad[0].input.focus();
+        return;
+      }
+      store.set('me', { name: name.value.trim(), home: home.value.trim(), town: town.value.trim(), people: people.map(c => c.line()).filter(Boolean), away: away.line() });
       if (town.value.trim() !== me.town) { store.set('place', null); store.set('alerts', null); }
       if (trail.includes('me')) show('me'); else land();
     }, 'light'),
