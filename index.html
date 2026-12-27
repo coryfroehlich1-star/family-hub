@@ -13,12 +13,13 @@
 <title>Family Hub</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#101114 radial-gradient(120% 70% at 0 0,#262a33,transparent 60%) fixed;color:#edeef0;font:16px/1.45 -apple-system,system-ui,sans-serif;
+body{margin:0;background:#0b0c0f radial-gradient(120% 55% at 50% 0,#2b303c,#14151a 55%,#0b0c0f) fixed;color:#edeef0;font:16px/1.45 -apple-system,system-ui,sans-serif;
  padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px)}
 main{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 h1{font-size:28px;margin:0;color:#fff;letter-spacing:-.02em}h2{font-size:15px;margin:10px 4px 0;color:#ffb0b2}h3{font-size:16px;margin:0 0 4px;color:#fff}
 p{margin:6px 0}.dim{color:#a9afb8;font-size:13px}
-.card,summary,button.row{background:linear-gradient(135deg,#2c2e36,#1c1d22 45%,#17181c);border:1px solid #ffffff1c;border-radius:20px;padding:16px 18px;box-shadow:0 8px 20px #0006}
+.card,summary,button.row,.tiles .tile,.gauge,.item{background:linear-gradient(160deg,#32363f,#22242a 55%,#1a1c21);border:1px solid #ffffff14;border-top-color:#ffffff38;box-shadow:0 14px 28px #000b,0 3px 8px #0008,inset 0 1px 0 #ffffff10}
+.card,summary,button.row{border-radius:22px;padding:16px 18px}
 button{font:inherit;color:#fff;border:0;cursor:pointer;background:#33353d;border-radius:99px;padding:11px 20px;min-height:44px}
 button.light{background:#e3e3e6;color:#141518;font-weight:600}
 button.row{display:flex;align-items:center;gap:10px;text-align:left;width:100%;border-radius:20px}
@@ -39,8 +40,18 @@ img.map{width:100%;border-radius:14px;display:block}
 .bar{height:10px;border-radius:5px;background:#34363c;overflow:hidden}.bar i{display:block;height:100%;background:#e3e3e6}
 a.send{display:block;text-align:center;background:#e3e3e6;color:#141518;border-radius:22px;padding:16px;font-size:18px;font-weight:600;text-decoration:none}
 button:disabled{opacity:.4}
+button:not(.row):not(.tile),a.send,a.tel,.calls a{box-shadow:0 8px 16px #000a,inset 0 1px 0 #ffffff30}
+button:active,.row:active,.tile:active{transform:translateY(2px)}
+.calls a:first-child,button.sos{background:linear-gradient(160deg,#d2454c,#a82c33 60%,#84222a)}
+.gauges{display:flex;gap:11px}.gauge{flex:1;border-radius:24px;padding:16px 8px;text-align:center}.gauge>b{display:block;margin-top:12px;font-size:17px}.gauge>small{display:block;font-size:12px;color:#a9adb5}
+.ring{width:118px;height:118px;margin:0 auto;border-radius:50%;display:grid;place-items:center}
+.ring div{width:90px;height:90px;border-radius:50%;background:linear-gradient(160deg,#2a2d35,#17181d);box-shadow:inset 0 3px 8px #000b;display:flex;flex-direction:column;justify-content:center}.ring b{font-size:27px}.ring small{font-size:11px;color:#a9adb5}
+button.row .badge{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:20px;font-weight:800;box-shadow:0 6px 12px #000a,inset 0 1px 0 #ffffff55}
+button.row span.count{flex:none;background:#0d0e11;box-shadow:inset 0 2px 5px #000c;border-radius:30px;padding:4px 12px;font-size:13px;color:#d6d8de}
+.item{display:flex;align-items:center;gap:12px;border-radius:18px;padding:13px 15px}.item i{width:5px;align-self:stretch;border-radius:6px;background:linear-gradient(#5aa7f0,#24466b);box-shadow:0 0 10px #5aa7f066}.item span{flex:1}
+.item b{background:#0d0e11;box-shadow:inset 0 2px 5px #000c;border-radius:12px;padding:6px 11px;font-size:13px;max-width:48%;text-align:right}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tiles .tile{min-height:112px;margin:0;border-radius:22px;text-align:left;padding:16px;display:flex;flex-direction:column;justify-content:center;gap:4px;background:linear-gradient(135deg,#2c2f37,#191b1f);color:#fff;border:1px solid #444850}
+.tiles .tile{min-height:112px;margin:0;border-radius:22px;text-align:left;padding:16px;display:flex;flex-direction:column;justify-content:center;gap:4px;color:#fff}
 .tile b{font-size:19px}.tile span{font-size:13px;color:#a9adb5;font-weight:400}
 .top{display:flex;align-items:center;gap:12px}.top h1{font-size:22px;flex:1}
 </style></head><body><main id="app"></main><script src="owner.js"></script><script src="app.js"></script></body></html>

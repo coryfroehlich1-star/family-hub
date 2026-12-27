@@ -215,15 +215,33 @@ function maps() {
     },
   })));
 }
-function supplies() {
+const tones = [['#4a86c5', '#24466b'], ['#c0444a', '#6e2226'], ['#b98a3c', '#6b4d1d'], ['#4f9168', '#27503a'], ['#7a6bb0', '#413866']];
+const ringColors = ['#5aa7f0', '#f0b350'];
+function gauge(l, i) {
+  const full = Math.max(.015, Math.min(1, l.part)), color = ringColors[i % 2];
+  return el('div', { className: 'gauge' },
+    el('div', { className: 'ring', style: `background:conic-gradient(${color} ${full * 360}deg,#0d0e11 0);box-shadow:0 6px 14px #000a,0 0 22px ${color}33` },
+      el('div', {}, h('b', l.days), h('small', `of ${data.supplies.days} days`))),
+    h('b', l.label), h('small', `${l.short} ${l.unit} short`));
+}
+function category(kind, group, i, tone) {
+  const [from, to] = tones[tone % tones.length];
+  return el('button', { type: 'button', className: 'row', onclick: () => show(`supplies/${kind}/${i}`) },
+    el('div', { className: 'badge', textContent: group[0][0], style: `background:linear-gradient(145deg,${from},${to})` }),
+    el('span', {}, h('b', group[0])), el('span', { className: 'count', textContent: group.length - 1 }), '›');
+}
+function item(line, split) {
+  const at = split ? line.indexOf(': ') : -1;
+  return el('div', { className: 'item' }, el('i'), h('span', at > 0 ? line.slice(0, at) : line), at > 0 && h('b', line.slice(at + 2)));
+}
+function supplies(kind, which) {
   const s = data.supplies;
-  const list = items => items.map(t => p(t));
-  const fold = group => el('details', {}, h('summary', group[0]), card(...list(group.slice(1))));
-  return [p(`For ${s.people} people for ${s.days} days, as of ${s.asOf}.`, 'dim'),
-    ...s.levels.map(l => card(h('h3', l.label + ': ' + l.days + ' days'), p(`${l.have} of ${l.need} ${l.unit}`),
-      el('div', { className: 'bar' }, el('i', { style: `width:${Math.max(1, l.part * 100)}%` })), p(`${l.short} ${l.unit} short`, 'dim'))),
-    h('h2', 'Still need'), ...s.need.map(g => card(h('h3', g[0]), ...list(g.slice(1)))),
-    h('h2', 'What we have'), ...s.have.map(fold),
+  const group = kind && s[kind]?.[which];
+  if (group) return [el('div', { className: 'top' }, button('‹ Back', () => show('supplies')), h('h1', group[0])),
+    ...group.slice(1).map(line => item(line, kind === 'have'))];
+  return [header('Supplies'), p(`For ${s.people} people, as of ${s.asOf}`, 'dim'), el('div', { className: 'gauges' }, ...s.levels.map(gauge)),
+    h('h2', 'Still need'), ...s.need.map((g, i) => category('need', g, i, i)),
+    h('h2', 'What we have'), ...s.have.map((g, i) => category('have', g, i, s.need.length + i)),
     card(h('h3', 'About these numbers'), ...s.notes.map(t => p(t, 'dim')))];
 }
 function lines(c) {
@@ -287,7 +305,7 @@ function show(next) {
   else if (page === 'setup') setup();
   else if (page === 'home') home();
   else if (page === 'plan') app.replaceChildren(header('Family plan'), ...plan());
-  else if (page === 'supplies') app.replaceChildren(header('Supplies'), ...supplies());
+  else if (page.startsWith('supplies')) app.replaceChildren(...supplies(...page.split('/').slice(1)));
   else if (page === 'maps') app.replaceChildren(header('Maps'), ...maps());
   else app.replaceChildren(...emergency(page.split('/')[1]));
   window.scrollTo(0, 0);
