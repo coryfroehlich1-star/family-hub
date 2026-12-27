@@ -1200,7 +1200,7 @@ function threatLevels(t) {
   return { sans, month, us, gdacs, weather, warning, net: net ?? null, health: health ?? null, disaster,
     overall: known.length ? Math.max(...known) : null, missing: known.length < 3 };
 }
-function change(t, key, now) {
+function trend(t, key, now) {
   const old = [...(t.history || [])].reverse().find(x => x.date <= daysAgo(7) && key in x);
   if (!old || now === null) return 'Not enough history yet';
   return now === old[key] ? 'Same' : (now > old[key] ? 'Up ' : 'Down ') + Math.abs(now - old[key]);
@@ -1209,6 +1209,31 @@ const badge = level => el('em', level === null ? { textContent: 'No data' } : { 
 const topic = (title, level, ...body) => card(el('div', { className: 'th' }, h('h3', title), badge(level)), ...body);
 const fact = (name, value) => el('div', { className: 'kv' }, el('span', { textContent: name }), el('b', { textContent: value ?? 'No data' }));
 const bullets = (title, lines) => [h('h2', title), card(...lines.map(x => p('• ' + x)))];
+// ---- World Pulse ----
+// Headlines are typed by an owner, so each carries the date it was written. "Kind: what happened".
+const PULSE = ['Conflict: Ukraine strikes resume after truce; EU airspace alerts.', 'Cyber: Major attacks hitting Rogers telecom and Orlando Health IT.',
+  'Energy: Strait of Hormuz shipping restricted; U.S. diesel under $5.', 'U.S. / Weather: Cuba policy pushback in Congress; CA storm incoming.'];
+const PULSE_DATE = '2026-12-27';
+const PULSE_LINKS = [['Liveuamap', 'https://liveuamap.com'], ['BleepingComputer', 'https://www.bleepingcomputer.com'],
+  ['Flight radar', 'https://globe.adsbexchange.com/?lat=39.8&lon=-77.0&zoom=8'], ['r/prepperintel', 'https://www.reddit.com/r/prepperintel'], ['Ground News', 'https://ground.news/blindspot']];
+const PULSE_COLORS = ['#ef6b6b', '#b98cf0', '#f0b350', '#6aa8f0'];
+function riskTiles(s) {
+  return el('div', { className: 'risk' }, ...[['Power', s.net], ['Health', s.health], ['Disasters', s.disaster]].map(([name, n]) =>
+    el('em', { style: 'color:' + (n === null ? '#a9afb8' : LEVELS[n][1]) }, name, el('strong', { textContent: n === null ? 'No data' : LEVELS[n][0] }))));
+}
+function worldPulse() {
+  const lines = data.pulse || PULSE;
+  if (!lines.length) return [];
+  const day = new Date((data.pulseDate || PULSE_DATE) + 'T12:00').toLocaleDateString([], { month: 'short', day: 'numeric' });
+  return [h('h2', 'World Pulse'), p('Updated ' + day + ' by the family captains', 'dim'),
+    ...lines.map((line, i) => {
+      const at = line.indexOf(':'), color = PULSE_COLORS[i % PULSE_COLORS.length];
+      return el('div', { className: 'card pulse', style: 'border-left:5px solid ' + color },
+        at > 0 && el('b', { textContent: line.slice(0, at), style: 'color:' + color }), el('span', { textContent: line.slice(at + 1).trim() }));
+    }),
+    p('Read more (needs internet)', 'dim'),
+    el('div', { className: 'chips' }, ...PULSE_LINKS.map(([title, url]) => el('a', { href: url, target: '_blank', rel: 'noopener', textContent: title })))];
+}
 function threatPage() {
   const t = store.get('threat') || {};
   const s = threatLevels(t);
@@ -1223,7 +1248,7 @@ function threatPage() {
   const updated = p(t.updated ? 'Feeds updated ' + new Date(t.updated).toLocaleString() : 'No feed information yet. Open this page with internet.', 'dim');
   const levels = p('Calm: nothing unusual. Watch: stay aware. Act: follow the family plan.', 'dim');
   const weatherRow = s.weather?.length ? row('Weather alerts', s.weather[0].event, 'alerts') : null;
-  if (!detail) return [header('Threat watch'), hero,
+  if (!detail) return [header('Family dashboard'), hero, riskTiles(s), ...worldPulse(),
     topic('Power and internet', s.net,
       p(s.net === null ? 'No current information.' : s.net ? 'Internet problems are being reported.' : 'No major internet attacks reported.'),
       p('If power goes out: keep the fridge shut and use generators outside only.')),
@@ -1246,22 +1271,22 @@ function threatPage() {
   ].filter(x => safeUrl(x[3]));
   const todo = [s.overall === 2 ? 'A level is at Act: text the family now' : 'Text the family only if a level reaches Act',
     kev?.edge14 > 0 && 'Update your router and phones this week', 'Recheck water and food totals in Supplies'].filter(Boolean);
-  return [header('Threat watch'), hero,
+  return [header('Family dashboard'), hero, riskTiles(s), ...worldPulse(),
     topic('Power and internet', s.net,
       fact('SANS internet alert level', s.sans && s.sans[0].toUpperCase() + s.sans.slice(1)),
       fact('Attacked flaws added, 14 days', kev?.count14),
       fact('Affecting routers, VPNs, grid gear', kev?.edge14),
-      fact('Flaws added, vs last week', change(t, 'kev', kev?.count14 ?? null))),
+      fact('Flaws added, vs last week', trend(t, 'kev', kev?.count14 ?? null))),
     topic('Health', s.health,
       fact('WHO reports, 30 days', s.month?.length),
       fact('Newest report', s.month?.[0]?.date),
       fact('Reports naming the US', s.us?.length),
-      fact('Reports, vs last week', change(t, 'who', s.month?.length ?? null))),
+      fact('Reports, vs last week', trend(t, 'who', s.month?.length ?? null))),
     topic('Disasters', s.disaster,
       fact('World alerts: red / orange', s.gdacs && s.gdacs.red + ' / ' + s.gdacs.orange),
       fact('US alerts: red / orange', s.gdacs && s.gdacs.usRed + ' / ' + s.gdacs.usOrange),
       fact('Weather alerts for your town', s.weather && (s.weather.length || 'None')),
-      fact('World alerts, vs last week', change(t, 'alerts', worldCount ?? null))),
+      fact('World alerts, vs last week', trend(t, 'alerts', worldCount ?? null))),
     weatherRow,
     ...bullets('Suggested for you', todo), row('Supplies', 'What we have and need', 'supplies'),
     h('h2', 'Latest reports'),

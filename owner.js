@@ -105,6 +105,7 @@ function section(key, from = data) {
   if (kind === 'photo') return [from.photos?.[name] || ''];
   if (kind === 'links') return from.links || [];
   if (kind === 'checkin') return from.checkin || [];
+  if (kind === 'pulse') return from.pulse || PULSE;
   if (name === 'intro') return [from.flyer.intro];
   return from.flyer.sections[+name].slice(1);
 }
@@ -122,6 +123,7 @@ function label(key) {
   if (kind === 'photo') return 'Photo: ' + name;
   if (kind === 'links') return 'Links and videos';
   if (kind === 'checkin') return 'Who gets check-ins';
+  if (kind === 'pulse') return 'World Pulse headlines';
   return name === 'intro' ? 'Family plan: opening' : 'Family plan: ' + data.flyer.sections[+name][0];
 }
 const number = s => parseFloat(String(s).replace(/,/g, ''));
@@ -142,6 +144,7 @@ function applyDraft(target) {
       if (lines[0]) target.photos[name] = lines[0]; else delete target.photos[name];
     } else if (kind === 'links') target.links = lines;
     else if (kind === 'checkin') target.checkin = lines;
+    else if (kind === 'pulse') { target.pulse = lines; target.pulseDate = new Date().toLocaleDateString('en-CA'); }
     else if (name === 'intro') target.flyer.intro = lines.join(' ');
     else target.flyer.sections[+name] = [target.flyer.sections[+name][0], ...lines];
   }
@@ -194,6 +197,7 @@ function editMenu() {
     link('Family plan', 'Change the wording or directions', 'edit/flyer'),
     link('Family photos', 'Add the pictures people send you', 'edit/photos'),
     link('Links and videos', 'Add pages and videos for everyone', 'edit/links'),
+    link('World Pulse', 'Change the headlines on the family dashboard', 'edit/pulse'),
     link('Who gets check-ins', 'The only people texted by I’m safe and On my way', 'edit/checkin'),
     card(h('h3', changes.length ? `${changes.length} ${changes.length === 1 ? 'change' : 'changes'} not published` : 'Nothing to publish'),
       ...changes.map(k => p(label(k), 'dim')), send, note,
@@ -286,6 +290,20 @@ function editLinks() {
         save([...lines, title.value.trim() + ' ' + to]);
       }, 'light'), note));
 }
+function editPulse() {
+  const lines = current('pulse');
+  const save = next => { change('pulse', next); show('edit/pulse'); };
+  const kind = el('input', { type: 'text', placeholder: 'Conflict, Cyber, Weather…', maxLength: 30 });
+  const what = el('input', { type: 'text', placeholder: 'One short sentence', maxLength: 140 });
+  const note = p('', 'dim');
+  app.replaceChildren(back2('World Pulse', 'edit'), p('Remove old headlines, add new ones, then publish. The date updates itself.', 'dim'),
+    ...lines.map((line, i) => card(p(line), button('Remove', () => save(lines.filter((_, n) => n !== i))))),
+    card(el('label', { className: 'f' }, 'Kind', kind), el('p', {}), el('label', { className: 'f' }, 'Headline', what), el('p', {}),
+      button('Add', () => {
+        if (!kind.value.trim() || !what.value.trim()) return note.textContent = 'Fill in both boxes.';
+        save([...lines, kind.value.trim() + ': ' + what.value.trim()]);
+      }, 'light'), note));
+}
 function editCheckIn() {
   const lines = current('checkin');
   const save = next => { change('checkin', next); show('edit/checkin'); };
@@ -309,5 +327,6 @@ function ownerScreen(next) {
   else if (what === 'photos') editPhotos();
   else if (what === 'links') editLinks();
   else if (what === 'checkin') editCheckIn();
+  else if (what === 'pulse') editPulse();
   else editList(what);
 }
