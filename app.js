@@ -155,7 +155,7 @@ function setup() {
       if (town.value.trim() !== me.town) store.set('place', null);
       show('home');
     }, 'light'),
-    store.get('bio') && button('Turn off Face ID or fingerprint', async e => { try { await bioOff(); e.target.remove(); } catch {} }));
+    ...(store.get('bio') ? [button('Turn off Face ID or fingerprint', async e => { try { await bioOff(); e.target.remove(); } catch {} })] : []));
 }
 
 // ---- weather ----
