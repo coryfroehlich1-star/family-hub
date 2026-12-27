@@ -142,18 +142,18 @@ function setup() {
   const list = el('div', { style: 'display:flex;flex-direction:column;gap:12px' });
   const people = [];
   const add = value => {
-    const [l, i] = field('Emergency contact ' + (people.length + 1), 'Name and number', value);
+    const [l, i] = field('Emergency contact ' + (people.length + 1) + (people.length ? '' : ' (gets the Call button on Home)'), 'Name and number', value);
     people.push(i); list.append(l);
   };
   me.people.forEach(add);
   while (people.length < 2) add('');
-  app.replaceChildren(h('h1', 'Family Hub'), p('Make it yours. This stays on your phone.'), nameL, homeL, townL, list,
+  app.replaceChildren(store.get('me') ? header('My details') : h('h1', 'Family Hub'), p('Make it yours. This stays on your phone.'), nameL, homeL, townL, list,
     el('div', {}, button('Add another', () => add(''))),
     card(h('h3', 'Already filled in'), ...['Family meeting place: ' + data.meetingPlace, 'Meet-up plan and family jobs', 'Directions and maps', 'Area emergency numbers'].map(t => p('✓  ' + t))),
     button('Finish setup', () => {
       store.set('me', { name: name.value.trim(), home: home.value.trim(), town: town.value.trim(), people: people.map(i => i.value.trim()).filter(Boolean) });
       if (town.value.trim() !== me.town) store.set('place', null);
-      show('home');
+      show(trail.includes('me') ? 'me' : 'home');
     }, 'light'),
     ...(store.get('bio') ? [button('Turn off Face ID or fingerprint', async e => { try { await bioOff(); e.target.remove(); } catch {} })] : []));
 }
@@ -186,21 +186,38 @@ function row(title, note, to) {
   return el('button', { type: 'button', className: 'row', onclick: () => show(to) },
     el('span', {}, h('b', title), h('small', note)), '›');
 }
+const goGroup = () => data.groups.find(g => g[2].includes('comp-directions'));
+// Home is the emergency screen: calls, texts and six buttons, without scrolling.
 function home() {
-  const me = store.get('me');
-  const temp = el('h1', {});
+  const temp = el('span', { className: 'temp' });
+  const tiles = data.groups.map(([name, about, ids], i) => ids[0] !== 'supplies' && !ids.includes('comp-directions') &&
+    el('button', { type: 'button', className: 'tile', onclick: () => show('emergency/' + i) }, el('b', { textContent: name }), el('span', { textContent: about })));
   app.replaceChildren(
-    el('div', { className: 'top' }, el('div', { style: 'flex:1' }, h('h1', 'Family Hub'), me.name && p('Hello, ' + me.name, 'dim')), temp),
-    button('Emergency', () => show('emergency'), 'sos'),
-    bioCard(),
-    row('Family emergency plan', 'When to come and how to find us', 'plan'),
-    row('Supplies', 'What we have and still need', 'supplies'),
-    row('Maps', 'Saved on this phone', 'maps'),
-    row('My details', me.home || 'Name, address and contacts', 'setup'),
-    button('Owner sign-in', () => show(owner ? 'edit' : 'owner')));
+    el('div', { className: 'top' }, h('h1', 'Family Hub'), temp, offlineBadge()),
+    calls(), textFamily(), callFirst(),
+    el('div', { className: 'tiles' }, ...tiles.filter(Boolean)),
+    bioCard());
   weather(temp);
 }
-const header = title => el('div', { className: 'top' }, button('‹ Home', () => show('home')), h('h1', title));
+function goPage() {
+  return [el('div', { className: 'top' }, h('h1', goGroup()[0])), ...navigateButton(),
+    row('Directions', 'Works without signal', 'card/comp-directions'), row('Maps', 'Saved on your phone', 'maps'),
+    row('Family plan', 'When to come and how to find us', 'plan'), row(data.cards['family-plan'].title, 'What to do and bring', 'card/family-plan'), row('Family jobs', 'Who does what', 'card/family-jobs'),
+    row('Print one-page plan', 'Glovebox and fridge', 'print')];
+}
+function mePage() {
+  const me = store.get('me');
+  return [el('div', { className: 'top' }, h('h1', me.name || 'Me')),
+    row('My details', me.home || 'Name, address and contacts', 'setup'),
+    row('My medical card', 'Stays on your phone', 'card/medical'),
+    sizeButton(),
+    button('Owner sign-in', () => show(owner ? 'edit' : 'owner'))];
+}
+function cardPage(id) {
+  const c = data.cards[id];
+  return [el('div', { className: 'top' }, button('‹ Back', back), h('h1', rowNames[id] || c.title)), card(...lines(c).filter(Boolean))];
+}
+const header = title => el('div', { className: 'top' }, button('‹ Back', back), h('h1', title));
 
 function plan() {
   const f = data.flyer;
@@ -234,15 +251,33 @@ function item(line, split) {
   const at = split ? line.indexOf(': ') : -1;
   return el('div', { className: 'item' }, el('i'), h('span', at > 0 ? line.slice(0, at) : line), at > 0 && h('b', line.slice(at + 2)));
 }
+let stockTab = 'need', stockFind = '';
 function supplies(kind, which) {
   const s = data.supplies;
   const group = kind && s[kind]?.[which];
-  if (group) return [el('div', { className: 'top' }, button('‹ Back', () => show('supplies')), h('h1', group[0])),
+  if (group) return [el('div', { className: 'top' }, button('‹ Back', back), h('h1', group[0])),
     ...group.slice(1).map(line => item(line, kind === 'have'))];
-  return [header('Supplies'), p(`For ${s.people} people, as of ${s.asOf}`, 'dim'), el('div', { className: 'gauges' }, ...s.levels.map(gauge)),
-    h('h2', 'Still need'), ...s.need.map((g, i) => category('need', g, i, i)),
-    h('h2', 'What we have'), ...s.have.map((g, i) => category('have', g, i, s.need.length + i)),
-    card(h('h3', 'About these numbers'), ...s.notes.map(t => p(t, 'dim')))];
+  const list = el('div', { className: 'stack' });
+  const find = el('input', { type: 'text', className: 'find', placeholder: 'Search supplies', value: stockFind, autocomplete: 'off', ariaLabel: 'Search supplies' });
+  const draw = () => {
+    stockFind = find.value;
+    const q = find.value.trim().toLowerCase();
+    if (q) {
+      const found = [['have', 'We have'], ['need', 'Still need']].flatMap(([k, word]) => s[k].flatMap(g => {
+        const hits = g.slice(1).filter(line => line.toLowerCase().includes(q));
+        return hits.length ? [h('h2', word + ' · ' + g[0]), ...hits.map(line => item(line, k === 'have'))] : [];
+      }));
+      return list.replaceChildren(...(found.length ? found : [p('Nothing matches.', 'dim')]));
+    }
+    const tab = (k, word) => button(word, () => { stockTab = k; draw(); }, stockTab === k ? 'light' : '');
+    list.replaceChildren(el('div', { className: 'gauges' }, ...s.levels.map(gauge)),
+      el('div', { className: 'seg' }, tab('need', 'Still need'), tab('have', 'What we have')),
+      ...s[stockTab].map((g, i) => category(stockTab, g, i, stockTab === 'need' ? i : s.need.length + i)),
+      p(`For ${s.people} people, as of ${s.asOf}`, 'dim'), card(h('h3', 'About these numbers'), ...s.notes.map(t => p(t, 'dim'))));
+  };
+  find.oninput = draw;
+  draw();
+  return [el('div', { className: 'top' }, h('h1', 'Supplies')), find, list];
 }
 function lines(c) {
   const ticks = store.get('ticks', {});
@@ -275,14 +310,55 @@ function myContacts() {
   });
 }
 // Opens a group text that is already written. Nothing is sent until Send is tapped.
+const isApple = () => /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+// Each writes a group text. Nothing is sent until Send is tapped.
+const numberIn = line => (line.match(/\+?[\d(][\d\s().-]{5,}\d/) || [''])[0];
+const dial = n => n.replace(/[^\d+]/g, '');
 function textFamily() {
-  const numbers = store.get('me').people.map(line => (line.match(/\+?[\d(][\d\s().-]{8,}\d/) || [''])[0].replace(/[^\d+]/g, '')).filter(Boolean);
-  if (!numbers.length) return p('Add phone numbers under My details to text your family from here.', 'dim');
-  const body = encodeURIComponent('Emergency. I’m heading to ' + data.meetingPlace + '.');
-  const apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
-  const href = apple ? `sms:/open?addresses=${numbers.join(',')}&body=${body}` : `sms:${numbers.join(',')}?body=${body}`;
-  return el('a', { className: 'send', href, textContent: 'Text my family' });
+  const numbers = store.get('me').people.map(line => dial(numberIn(line))).filter(Boolean);
+  const link = (label, message, cls) => el('a', { className: 'send ' + cls, textContent: label,
+    href: isApple() ? `sms:${numbers.length ? '/open?addresses=' + numbers.join(',') + '&' : '&'}body=${encodeURIComponent(message)}` : `sms:${numbers.join(',')}?body=${encodeURIComponent(message)}` });
+  return el('div', { className: 'status' }, link('I’m safe', 'I’m safe.', 'safe'),
+    link('On my way', `I’m on my way to ${data.meetingPlace}.`, ''), link('Need help', 'I need help. Please call me.', 'help'));
 }
+// The first saved contact gets a one-tap call button.
+function callFirst() {
+  const line = store.get('me').people.find(numberIn);
+  if (!line) return button('Add a family phone number', () => show('setup'), 'add');
+  const name = line.replace(numberIn(line), '').replace(/[\s:,\-–]+$/, '').trim();
+  return el('a', { className: 'send call', href: 'tel:' + dial(numberIn(line)), textContent: 'Call ' + (name || numberIn(line)) });
+}
+function navigateButton() {
+  const to = encodeURIComponent(data.navAddress || data.meetingPlace);
+  return [el('a', { className: 'send nav', target: '_blank', rel: 'noopener', textContent: 'Navigate to ' + data.meetingPlace,
+    href: isApple() ? `https://maps.apple.com/?daddr=${to}` : `https://www.google.com/maps/dir/?api=1&destination=${to}` }),
+    p('No signal? Use Directions below.', 'dim')];
+}
+function printPlan() {
+  const f = data.flyer, part = s => [h('h3', s[0]), ...s.slice(1).map(t => p(t))];
+  const people = store.get('me').people;
+  return [el('div', { className: 'top noprint' }, button('‹ Back', back), h('h1', 'Printed plan')),
+    button('Print', () => window.print(), 'light noprint'),
+    p('If nothing happens, open Family Hub in Safari or Chrome and print from there.', 'dim noprint'),
+    el('div', { className: 'sheet' }, h('small', 'FAMILY EMERGENCY PLAN'), h('h1', f.title), p(f.subtitle),
+      ...part(f.sections[0]), ...part(f.sections[1]),
+      h('h3', 'First'), p('☐ Get safe   ☐ Check on everyone   ☐ Text, don’t call   ☐ Grab medications'),
+      h('h3', 'Numbers'), p('Emergency 911'), p('Poison Help 1-800-222-1222'), ...people.map(x => p(x)), p('______________________   ______________'))];
+}
+function offlineBadge() {
+  const box = el('span', { className: 'ready', textContent: 'Saving…' });
+  const check = async () => {
+    const ok = !!window.caches && !!(await caches.match('data.json', { ignoreSearch: true })) && !!(await caches.match('app.js'));
+    box.textContent = ok ? '✓ Ready offline' : 'Not saved offline yet';
+    box.classList.toggle('ok', ok);
+    return ok;
+  };
+  check().then(ok => { if (!ok) navigator.serviceWorker?.ready.then(() => setTimeout(check, 3000)); }).catch(() => {});
+  return box;
+}
+function textSize() { document.body.classList.toggle('big', !!store.get('big')); }
+const sizeButton = () => button(store.get('big') ? 'Larger text: on' : 'Larger text: off', () => { store.set('big', !store.get('big')); textSize(); show(page); });
+
 // The first screen is a few big buttons; each opens a short page. The button names come with the family's content.
 const rowNames = { 'comp-directions': 'Directions', 'family-jobs': 'Family jobs', flyer: 'Family plan', maps: 'Maps', me: 'Emergency contacts' };
 function emergencyRow(id, open) {
@@ -293,22 +369,53 @@ function emergencyRow(id, open) {
 }
 function emergency(which) {
   const group = data.groups[which];
-  if (group) return [el('div', { className: 'top' }, button('‹ Back', () => show('emergency')), h('h1', group[0])),
+  return [el('div', { className: 'top' }, button('‹ Back', back), h('h1', group[0])),
     ...group[2].map(id => emergencyRow(id, group[2].length === 1))];
-  const tile = ([name, about, ids], i) => el('button', { type: 'button', className: 'tile', onclick: () => show(ids[0] === 'supplies' ? 'supplies' : 'emergency/' + i) },
-    el('b', { textContent: name }), el('span', { textContent: about }));
-  return [header('Emergency'), calls(), textFamily(), el('div', { className: 'tiles' }, ...data.groups.map(tile))];
 }
+
+// ---- moving around ----
+const tabs = ['home', 'go', 'supplies', 'me'];
+let trail = [];
+const bar = el('nav', { className: 'noprint' });
+function drawBar() {
+  if (!bar.isConnected) document.body.append(bar);
+  const on = [page, ...[...trail].reverse()].find(x => tabs.includes(x) && x !== 'home') || 'home';
+  const tab = (to, icon, word) => el('button', { type: 'button', className: to === on ? 'on' : '', onclick: () => show(to) }, el('i', { textContent: icon }), word);
+  bar.hidden = !store.get('me');
+  bar.replaceChildren(tab('home', '⌂', 'Home'), tab('go', '➤', goGroup()[0].replace(/^Go to /, '')), tab('supplies', '▦', 'Supplies'), tab('me', '☺', 'Me'));
+}
+// One spare history entry lets the phone's Back button step back inside the app instead of closing it.
+const guard = () => { if (page !== 'home' && !history.state?.inApp) history.pushState({ inApp: true }, ''); };
+function back() { show(trail[trail.length - 1] || 'home'); }
+window.addEventListener('popstate', () => {
+  if (!data) return;
+  const full = document.querySelector('.full');
+  if (full) { full.remove(); return guard(); }
+  if (page !== 'home' && store.get('me')) back();
+  else if (page === 'home') history.back();
+});
 function show(next) {
+  if (next === 'home') trail = [];
+  else if (tabs.includes(next)) trail = ['home'];
+  else if (trail.includes(next)) trail = trail.slice(0, trail.indexOf(next));
+  else if (next !== page) trail.push(page);
+  const same = next === page;
   page = next;
   if (page === 'owner' || page.startsWith('edit')) ownerScreen(page);
   else if (page === 'setup') setup();
   else if (page === 'home') home();
+  else if (page === 'go') app.replaceChildren(...goPage());
+  else if (page === 'me') app.replaceChildren(...mePage());
+  else if (page === 'print') app.replaceChildren(...printPlan());
   else if (page === 'plan') app.replaceChildren(header('Family plan'), ...plan());
   else if (page.startsWith('supplies')) app.replaceChildren(...supplies(...page.split('/').slice(1)));
   else if (page === 'maps') app.replaceChildren(header('Maps'), ...maps());
+  else if (page.startsWith('card/')) app.replaceChildren(...cardPage(page.slice(5)));
   else app.replaceChildren(...emergency(page.split('/')[1]));
-  window.scrollTo(0, 0);
+  textSize();
+  drawBar();
+  guard();
+  if (!same) window.scrollTo(0, 0);
 }
 
 (async function start() {
