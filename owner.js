@@ -104,6 +104,7 @@ function section(key, from = data) {
   if (kind === 'level') return [from.supplies.levels[+name].have];
   if (kind === 'photo') return [from.photos?.[name] || ''];
   if (kind === 'links') return from.links || [];
+  if (kind === 'checkin') return from.checkin || [];
   if (name === 'intro') return [from.flyer.intro];
   return from.flyer.sections[+name].slice(1);
 }
@@ -120,6 +121,7 @@ function label(key) {
   if (kind === 'level') return data.supplies.levels[+name].label + ' on hand';
   if (kind === 'photo') return 'Photo: ' + name;
   if (kind === 'links') return 'Links and videos';
+  if (kind === 'checkin') return 'Who gets check-ins';
   return name === 'intro' ? 'Family plan: opening' : 'Family plan: ' + data.flyer.sections[+name][0];
 }
 const number = s => parseFloat(String(s).replace(/,/g, ''));
@@ -139,6 +141,7 @@ function applyDraft(target) {
       target.photos = { ...target.photos };
       if (lines[0]) target.photos[name] = lines[0]; else delete target.photos[name];
     } else if (kind === 'links') target.links = lines;
+    else if (kind === 'checkin') target.checkin = lines;
     else if (name === 'intro') target.flyer.intro = lines.join(' ');
     else target.flyer.sections[+name] = [target.flyer.sections[+name][0], ...lines];
   }
@@ -191,6 +194,7 @@ function editMenu() {
     link('Family plan', 'Change the wording or directions', 'edit/flyer'),
     link('Family photos', 'Add the pictures people send you', 'edit/photos'),
     link('Links and videos', 'Add pages and videos for everyone', 'edit/links'),
+    link('Who gets check-ins', 'The only people texted by I’m safe and On my way', 'edit/checkin'),
     card(h('h3', changes.length ? `${changes.length} ${changes.length === 1 ? 'change' : 'changes'} not published` : 'Nothing to publish'),
       ...changes.map(k => p(label(k), 'dim')), send, note,
       data.published && p('Last published ' + new Date(data.published).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), 'dim'),
@@ -282,6 +286,20 @@ function editLinks() {
         save([...lines, title.value.trim() + ' ' + to]);
       }, 'light'), note));
 }
+function editCheckIn() {
+  const lines = current('checkin');
+  const save = next => { change('checkin', next); show('edit/checkin'); };
+  const name = el('input', { type: 'text', placeholder: 'Name', maxLength: 60 });
+  const phone = el('input', { type: 'tel', placeholder: '555-555-5555', maxLength: 30 });
+  const note = p('', 'dim');
+  app.replaceChildren(back2('Who gets check-ins', 'edit'), p('When someone taps I’m safe or On my way, only these people are texted. Publish when you’re done.', 'dim'),
+    ...lines.map((line, i) => card(h('h3', line), button('Remove', () => save(lines.filter((_, n) => n !== i))))),
+    card(el('label', { className: 'f' }, 'Name', name), el('p', {}), el('label', { className: 'f' }, 'Phone number', phone), el('p', {}),
+      button('Add', () => {
+        if (!name.value.trim() || !numberIn(phone.value)) return note.textContent = 'Enter a name and a phone number.';
+        save([...lines, name.value.trim() + ' ' + phone.value.trim()]);
+      }, 'light'), note));
+}
 function ownerScreen(next) {
   if (next === 'owner' || !owner) return ownerSignIn();
   const what = next.slice(5);
@@ -290,5 +308,6 @@ function ownerScreen(next) {
   else if (what === 'flyer') editPlan();
   else if (what === 'photos') editPhotos();
   else if (what === 'links') editLinks();
+  else if (what === 'checkin') editCheckIn();
   else editList(what);
 }

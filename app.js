@@ -437,15 +437,41 @@ function smsHref(numbers, message) {
   const body = encodeURIComponent(message);
   return isApple() ? `sms:${numbers.length ? '/open?addresses=' + numbers.join(',') + '&' : '&'}body=${body}` : `sms:${numbers.join(',')}?body=${body}`;
 }
+// ---- check-in ----
+// A safe or on-my-way tap is also noted for the captains. This public key can only seal; reading takes the private half.
+const CHECKIN_KEY = 'BJWsBzJxdlzD7w7LgQobBRgaZCyonF5K5yTV5lDojcwgFpGsatrlC6u7qpJx5Ga7VWIXhKM0zM2yOuZnj3eVWUY';
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function sealAnswer(name, status) {
+  const theirs = await crypto.subtle.importKey('raw', unb64u(CHECKIN_KEY), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const mine = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const shared = await crypto.subtle.deriveBits({ name: 'ECDH', public: theirs }, mine.privateKey, 256);
+  const key = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', shared), 'AES-GCM', false, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify({ n: name, s: status }))));
+  const point = new Uint8Array(await crypto.subtle.exportKey('raw', mine.publicKey));
+  return btoa(String.fromCharCode(...point, ...iv, ...sealed));
+}
+async function noteCheckIn(status) {
+  try {
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', unb64u(CHECKIN_KEY)));
+    const topic = 'fh-' + [...hash.slice(0, 16)].map(x => x.toString(16).padStart(2, '0')).join('');
+    const name = (store.get('me').name || 'Someone').replace(/["\\|]/g, '');
+    await fetch('https://ntfy.sh/' + topic, { method: 'POST', body: await sealAnswer(name, status), keepalive: true });
+  } catch (e) { /* the text still goes */ }
+}
 function textFamily(easy) {
   const me = store.get('me');
   const numbers = [...me.people, me.away || ''].map(line => dial(numberIn(line))).filter(Boolean);
-  const links = [['I’m safe', 'I’m safe.', 'safe'], ['On my way', `I’m on my way to ${data.meetingPlace}.`, ''], ['Need help', 'I need help. Please call me.', 'help']]
+  // Good news goes only to whoever an owner listed for check-ins. A call for help goes to everyone saved.
+  const captains = (data.checkin || []).map(line => dial(numberIn(line))).filter(Boolean);
+  const links = [['I’m safe', 'I’m safe.', 'safe'], ['On my way', `I’m on my way to ${data.meetingPlace}.`, 'way'], ['Need help', 'I need help. Please call me.', 'help']]
     .filter(([label]) => !easy || label !== 'On my way')
     .map(([label, message, cls]) => {
       const a = el('a', { className: 'send ' + cls, textContent: easy && label === 'Need help' ? 'I need help' : label });
       // a small pin in the corner shows that the location is in the message
-      a.fill = () => { a.href = smsHref(numbers, message + (fresh() ? ' My location: ' + spot.link : '')); a.classList.toggle('pin', !!fresh()); };
+      const status = cls === 'help' ? '' : cls;
+      if (status) a.addEventListener('click', () => noteCheckIn(status));
+      a.fill = () => { a.href = smsHref(status && captains.length ? captains : numbers, message + (fresh() ? ' My location: ' + spot.link : '')); a.classList.toggle('pin', !!fresh()); };
       a.fill();
       return a;
     });

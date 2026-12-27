@@ -30,7 +30,38 @@ async function send(name, status) {
   }
 }
 function ask(name) { show(name + ', check in', '', ['I’m safe', 'safe', () => send(name, 'safe')], ['On my way', '', () => send(name, 'way')]); }
+async function list() {
+  const PUB = 'BJWsBzJxdlzD7w7LgQobBRgaZCyonF5K5yTV5lDojcwgFpGsatrlC6u7qpJx5Ga7VWIXhKM0zM2yOuZnj3eVWUY';
+  const pub = unb64(PUB), url = b => b64(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const mine = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', d: q.get('list'), x: url(pub.slice(1, 33)), y: url(pub.slice(33)) }, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', pub));
+  const topic = 'fh-' + [...hash.slice(0, 16)].map(x => x.toString(16).padStart(2, '0')).join('');
+  const draw = async () => {
+    let rows = [], note = 'Answers from the last 12 hours.';
+    try {
+      const text = await (await fetch('https://ntfy.sh/' + topic + '/json?poll=1&since=12h', { cache: 'no-store', signal: AbortSignal.timeout(10000) })).text();
+      const latest = {};
+      for (const line of text.split('\n').filter(Boolean)) {
+        try {
+          const msg = JSON.parse(line); if (msg.event !== 'message') continue;
+          const raw = unb64(msg.message);
+          const theirs = await crypto.subtle.importKey('raw', raw.slice(0, 65), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+          const shared = await crypto.subtle.deriveBits({ name: 'ECDH', public: theirs }, mine, 256);
+          const key = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', shared), 'AES-GCM', false, ['decrypt']);
+          const a = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(65, 77) }, key, raw.slice(77))));
+          latest[a.n] = a.n + ': ' + (a.s === 'safe' ? 'Safe' : 'On the way') + ' · ' + new Date(msg.time * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        } catch (e) { /* not sealed for this list */ }
+      }
+      rows = Object.values(latest);
+    } catch (e) { note = 'Can’t check right now. Check your signal.'; }
+    const h = document.createElement('h1'), p = document.createElement('p');
+    h.textContent = 'Who has checked in'; p.textContent = rows.length ? note : 'No answers yet. ' + note;
+    m.replaceChildren(h, ...rows.map(r => { const d = document.createElement('p'); d.textContent = r; d.style.cssText = 'color:#edeef0;font-weight:700;border-top:1px solid #2a2d35;padding-top:12px'; return d; }), p);
+  };
+  draw(); setInterval(draw, 15000);
+}
 function start() {
+  if (q.get('list')) return list();
   if (!q.get('k') || !who.length) return show('Check in', 'Open this from the link in the family text.');
   if (who.length === 1) return ask(who[0]);
   show('Who are you?', '', ...who.map(n => [n, '', () => ask(n)]));
