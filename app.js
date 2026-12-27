@@ -265,17 +265,22 @@ function textFamily() {
   const href = apple ? `sms:/open?addresses=${numbers.join(',')}&body=${body}` : `sms:${numbers.join(',')}?body=${body}`;
   return el('a', { className: 'send', href, textContent: 'Text my family' });
 }
-function emergency() {
-  const fold = (title, kids) => el('details', {}, h('summary', title), card(...kids.filter(Boolean)));
-  return [calls(), textFamily(), ...data.sections.flatMap(([heading, ids]) => [h('h2', heading), ...ids.map(id => {
-    if (id === 'me') return fold('Emergency contacts', myContacts());
-    if (id === 'flyer') return el('details', {}, h('summary', 'Family Emergency Plan'), el('div', { style: 'display:flex;flex-direction:column;gap:12px' }, ...plan()));
-    if (id === 'maps') return el('details', {}, h('summary', 'Maps'), el('div', { style: 'display:flex;flex-direction:column;gap:12px' }, ...maps()));
-    const c = data.cards[id];
-    return fold(c.title, lines(c));
-  })])];
+// The first screen is a few big buttons; each opens a short page. The button names come with the family's content.
+const rowNames = { 'comp-directions': 'Directions', 'family-jobs': 'Family jobs', flyer: 'Family plan', maps: 'Maps', me: 'Emergency contacts' };
+function emergencyRow(id, open) {
+  const stack = kids => el('div', { style: 'display:flex;flex-direction:column;gap:12px' }, ...kids);
+  const c = data.cards[id];
+  const body = id === 'me' ? card(...myContacts().filter(Boolean)) : id === 'flyer' ? stack(plan()) : id === 'maps' ? stack(maps()) : card(...lines(c).filter(Boolean));
+  return el('details', { open }, h('summary', rowNames[id] || c.title), body);
 }
-
+function emergency(which) {
+  const group = data.groups[which];
+  if (group) return [el('div', { className: 'top' }, button('‹ Back', () => show('emergency')), h('h1', group[0])),
+    ...group[2].map(id => emergencyRow(id, group[2].length === 1))];
+  const tile = ([name, about, ids], i) => el('button', { type: 'button', className: 'tile', onclick: () => show(ids[0] === 'supplies' ? 'supplies' : 'emergency/' + i) },
+    el('b', { textContent: name }), el('span', { textContent: about }));
+  return [header('Emergency'), calls(), textFamily(), el('div', { className: 'tiles' }, ...data.groups.map(tile))];
+}
 function show(next) {
   page = next;
   if (page === 'owner' || page.startsWith('edit')) ownerScreen(page);
@@ -284,7 +289,7 @@ function show(next) {
   else if (page === 'plan') app.replaceChildren(header('Family plan'), ...plan());
   else if (page === 'supplies') app.replaceChildren(header('Supplies'), ...supplies());
   else if (page === 'maps') app.replaceChildren(header('Maps'), ...maps());
-  else app.replaceChildren(header('Emergency'), ...emergency());
+  else app.replaceChildren(...emergency(page.split('/')[1]));
   window.scrollTo(0, 0);
 }
 
