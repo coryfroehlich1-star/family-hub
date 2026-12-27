@@ -589,7 +589,7 @@ const trusted = [
   ['Ready.gov: make a plan', 'https://www.ready.gov/plan'],
   ['CDC: safe water in an emergency', 'https://www.cdc.gov/water-emergency/about/index.html'],
 ];
-const learnRows = () => [row('Educate yourself', 'CPR, fire, water and more', 'learn'), row('Links and videos', 'How-to video and trusted sites', 'links')];
+const learnRows = () => [row('Threat watch', 'Calm, Watch or Act', 'threat'), row('Educate yourself', 'CPR, fire, water and more', 'learn'), row('Links and videos', 'How-to video and trusted sites', 'links')];
 function learnPage(which) {
   const t = topics[which];
   if (!t) return [header('Educate yourself'), ...topics.map((x, i) => row(x[0], x[1], 'learn/' + i))];
@@ -604,6 +604,122 @@ function linksPage() {
 }
 // A saved link is one line: the title, then the address.
 const splitLink = line => { const at = line.search(/https:\/\//i); return at < 0 ? [line, ''] : [line.slice(0, at).replace(/[\s:|]+$/, '') || line.slice(at), line.slice(at).trim()]; };
+
+// ---- threat watch ----
+// Public feeds, collected every hour by the repository's scheduled job. Nothing about the family is sent anywhere.
+const THREAT_URL = 'https://raw.githubusercontent.com/coryfroehlich1-star/family-hub/threat-data/threat.json';
+const LEVELS = [['Calm', '#63c28a'], ['Watch', '#f0b350'], ['Act', '#ff7a80']];
+// The first names that get the full detail, stored as fingerprints.
+const DETAIL = ['3f9ae4d29f2cc6639cba8a65cb128ce99d16a673300dbebe8accef5dde08c0a4', '552bdf4bbc9329b555b93e7c9b6a38f36c6edb58b0e7fca0392f79528cc1b9e6'];
+let detail = false, detailFor = null;
+const age = at => Date.now() - (typeof at === 'number' ? at : Date.parse(at));
+const feedFresh = feed => !!feed && age(feed.at) < 24 * 3600000;
+const safeUrl = u => /^https:\/\/(www\.who\.int|nvd\.nist\.gov|www\.cisa\.gov|www\.gdacs\.org|isc\.sans\.edu)\//.test(u || '');
+const daysAgo = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+function threatLevels(t) {
+  const sans = feedFresh(t.sans) ? t.sans.level : null;
+  const month = feedFresh(t.who) ? t.who.items.filter(x => x.date >= daysAgo(30)) : null;
+  const us = month && month.filter(x => /United States/i.test(x.title));
+  const gdacs = feedFresh(t.gdacs) ? t.gdacs : null;
+  const saved = store.get('alerts');
+  const weather = saved && age(saved.at) < 6 * 3600000 ? activeAlerts() : null;
+  const warning = weather && weather.find(x => /Warning$/.test(x.event));
+  const usRed = !!gdacs && gdacs.usRed > 0;
+  const net = sans && { green: 0, yellow: 1, orange: 2, red: 2 }[sans];
+  const health = us && (us.length ? 1 : 0);
+  // Without local weather, a quiet world feed is not enough to call it calm.
+  const disaster = weather ? Math.max(warning ? 2 : weather.length ? 1 : 0, usRed ? 1 : 0) : usRed ? 1 : null;
+  const known = [net, health, disaster].filter(x => x !== null && x !== undefined);
+  return { sans, month, us, gdacs, weather, warning, net: net ?? null, health: health ?? null, disaster,
+    overall: known.length ? Math.max(...known) : null, missing: known.length < 3 };
+}
+function change(t, key, now) {
+  const old = [...(t.history || [])].reverse().find(x => x.date <= daysAgo(7) && key in x);
+  if (!old || now === null) return 'Not enough history yet';
+  return now === old[key] ? 'Same' : (now > old[key] ? 'Up ' : 'Down ') + Math.abs(now - old[key]);
+}
+const badge = level => el('em', level === null ? { textContent: 'No data' } : { textContent: LEVELS[level][0], style: `color:${LEVELS[level][1]}` });
+const topic = (title, level, ...body) => card(el('div', { className: 'th' }, h('h3', title), badge(level)), ...body);
+const fact = (name, value) => el('div', { className: 'kv' }, el('span', { textContent: name }), el('b', { textContent: value ?? 'No data' }));
+const bullets = (title, lines) => [h('h2', title), card(...lines.map(x => p('• ' + x)))];
+function threatPage() {
+  const t = store.get('threat') || {};
+  const s = threatLevels(t);
+  const head = s.overall === 2 ? 'Take action' : s.overall === 1 ? 'Keep an eye out' : s.overall === null ? 'No data yet' : s.missing ? 'Can’t say yet' : 'All calm';
+  const why = [s.net > 0 && `the internet alert level is ${s.sans}`, s.health > 0 && 'a WHO outbreak report names the United States',
+    s.warning && s.warning.event.toLowerCase() + ' for your town', !s.warning && s.weather?.length && 'a weather alert is active for your town',
+    s.gdacs?.usRed > 0 && 'there is a red disaster alert in the US'].filter(Boolean);
+  const calm = s.missing ? 'Some information is missing, so check back later.' : 'Nothing unusual. No change needed to your day.';
+  const plain = s.overall === 2 ? 'Follow the family plan and watch for texts.' : s.overall === 1 ? 'Nothing urgent. Something is worth watching.' : calm;
+  const hero = el('div', { className: 'card' }, el('b', { className: 'verdict', textContent: head, style: s.overall === null ? '' : `color:${LEVELS[s.overall][1]}` }),
+    p(detail ? (why.length ? 'Why: ' + why.join('; ') + '.' : calm) : plain));
+  const updated = p(t.updated ? 'Feeds updated ' + new Date(t.updated).toLocaleString() : 'No feed information yet. Open this page with internet.', 'dim');
+  const levels = p('Calm: nothing unusual. Watch: stay aware. Act: follow the family plan.', 'dim');
+  const weatherRow = s.weather?.length ? row('Weather alerts', s.weather[0].event, 'alerts') : null;
+  if (!detail) return [header('Threat watch'), hero,
+    topic('Power and internet', s.net,
+      p(s.net === null ? 'No current information.' : s.net ? 'Internet problems are being reported.' : 'No major internet attacks reported.'),
+      p('If power goes out: keep the fridge shut and use generators outside only.')),
+    topic('Health', s.health,
+      p(s.health === null ? 'No current information.' : s.health ? 'An outbreak report involves the US.' : 'No outbreak reports involving the US.'),
+      p('Wash hands, stay home when sick and keep a week of medicines.')),
+    topic('Disasters', s.disaster,
+      p(!s.weather ? 'Local weather has not been checked yet.' : s.weather.length ? s.weather[0].event + ' for your town.' : 'No weather alerts for your town.'),
+      s.gdacs?.usRed > 0 && p('There is a red disaster alert in the US.')),
+    weatherRow,
+    ...bullets('This week', ['Charge phones and battery packs', 'Check your go-bag', 'Fill the car to at least half']),
+    ...bullets('Act if', ['A warning is issued for our area', 'Power or phones go down', 'A family captain texts you']),
+    levels, updated].filter(Boolean);
+  const kev = feedFresh(t.kev) ? t.kev : null;
+  const worldCount = s.gdacs && s.gdacs.red + s.gdacs.orange;
+  const reports = [
+    ...(t.who?.items || []).slice(0, 3).map(x => ['Health · WHO', x.title, x.date, x.url]),
+    ...(t.kev?.items || []).map(x => ['Cyber · CISA', x.title, x.sub + ' · added ' + x.date, x.url]),
+    ...(t.gdacs?.items || []).map(x => ['Disaster · GDACS', x.title, x.level + ' alert · ' + x.date, x.url]),
+  ].filter(x => safeUrl(x[3]));
+  const todo = [s.overall === 2 ? 'A level is at Act: text the family now' : 'Text the family only if a level reaches Act',
+    kev?.edge14 > 0 && 'Update your router and phones this week', 'Recheck water and food totals in Supplies'].filter(Boolean);
+  return [header('Threat watch'), hero,
+    topic('Power and internet', s.net,
+      fact('SANS internet alert level', s.sans && s.sans[0].toUpperCase() + s.sans.slice(1)),
+      fact('Attacked flaws added, 14 days', kev?.count14),
+      fact('Affecting routers, VPNs, grid gear', kev?.edge14),
+      fact('Flaws added, vs last week', change(t, 'kev', kev?.count14 ?? null))),
+    topic('Health', s.health,
+      fact('WHO reports, 30 days', s.month?.length),
+      fact('Newest report', s.month?.[0]?.date),
+      fact('Reports naming the US', s.us?.length),
+      fact('Reports, vs last week', change(t, 'who', s.month?.length ?? null))),
+    topic('Disasters', s.disaster,
+      fact('World alerts: red / orange', s.gdacs && s.gdacs.red + ' / ' + s.gdacs.orange),
+      fact('US alerts: red / orange', s.gdacs && s.gdacs.usRed + ' / ' + s.gdacs.usOrange),
+      fact('Weather alerts for your town', s.weather && (s.weather.length || 'None')),
+      fact('World alerts, vs last week', change(t, 'alerts', worldCount ?? null))),
+    weatherRow,
+    ...bullets('Suggested for you', todo), row('Supplies', 'What we have and need', 'supplies'),
+    h('h2', 'Latest reports'),
+    ...reports.map(([tag, title, sub, url]) => el('a', { className: 'card report', href: url, target: '_blank', rel: 'noopener' },
+      el('small', { textContent: tag }), el('b', { textContent: title }), el('small', { textContent: sub + ' ›' }))),
+    !reports.length && p('No reports yet.', 'dim'),
+    p('Levels follow fixed rules. Internet: the SANS level. Health: Watch when a WHO report from the last 30 days names the US. Disasters: a local weather warning is Act, another local alert or a US red alert is Watch.', 'dim'),
+    levels, updated].filter(Boolean);
+}
+// Draw what the phone already has, then again as newer information arrives.
+async function refreshThreat() {
+  const redraw = () => { if (page === 'threat') app.replaceChildren(...threatPage()), textSize(); };
+  const first = (store.get('me')?.name || '').trim().split(/\s+/)[0].toLowerCase();
+  if (first !== detailFor) {
+    const print = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(first));
+    detail = DETAIL.includes([...new Uint8Array(print)].map(x => x.toString(16).padStart(2, '0')).join(''));
+    detailFor = first;
+    redraw();
+  }
+  fetchAlerts().then(redraw).catch(() => {});
+  try {
+    const res = await fetch(THREAT_URL, { cache: 'no-cache', signal: AbortSignal.timeout(8000) });
+    if (res.ok) { store.set('threat', await res.json()); redraw(); }
+  } catch {}
+}
 
 // ---- moving around ----
 const tabs = ['home', 'go', 'supplies', 'me'];
@@ -647,6 +763,7 @@ function show(next) {
   else if (page.startsWith('supplies')) app.replaceChildren(...supplies(...page.split('/').slice(1)));
   else if (page === 'maps') app.replaceChildren(header('Maps'), ...maps());
   else if (page.startsWith('learn')) app.replaceChildren(...learnPage(page.split('/')[1]));
+  else if (page === 'threat') { app.replaceChildren(...threatPage()); if (!same) refreshThreat(); }
   else if (page === 'links') app.replaceChildren(...linksPage());
   else if (page.startsWith('card/')) app.replaceChildren(...cardPage(page.slice(5)));
   else app.replaceChildren(...emergency(page.split('/')[1]));
