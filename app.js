@@ -198,6 +198,7 @@ function easyHome() {
     el('a', { className: 'send help big', href: 'tel:911', textContent: 'Call 911' }),
     textFamily(true), callFirst(),
     el('button', { type: 'button', className: 'send nav big', onclick: () => show('go'), textContent: goGroup()[0] }),
+    askButton(),
     button('More help', () => show('more'), 'more'),
     bioCard()));
 }
@@ -235,7 +236,7 @@ function home() {
     el('button', { type: 'button', className: 'tile', onclick: () => show('emergency/' + i) }, el('b', { textContent: name }), el('span', { textContent: about })));
   app.replaceChildren(
     el('div', { className: 'top' }, h('h1', 'Family Hub'), temp, offlineBadge()),
-    alertBanner(), calls(), textFamily(), callFirst(),
+    alertBanner(), calls(), askButton(), textFamily(), callFirst(),
     el('div', { className: 'tiles' }, ...tiles.filter(Boolean)),
     ...learnRows(),
     bioCard());
@@ -805,6 +806,58 @@ function bookPage(book, which) {
   return [header(t[0]), list(t[2]), ...(detail ? [h('h2', 'More detail'), list(t[3]), ...(t[4] ? [h('h2', heading), list([pointer(t[4])])] : [])] : [])];
 }
 
+// ---- ask ----
+// Searches what is already in the app. Nothing typed here is saved or sent anywhere.
+let asked = '';
+const skip = new Set('a an the i im my me we our is are am has have had do does did what how to of in on for with and or if it its be can should need help get there someone somebody who when where why this that out up not no'.split(' '));
+const alike = { blood: 'bleed', cut: 'bleed wound', hurt: 'wound', electricity: 'power', electric: 'power', blackout: 'power outage', outage: 'power', freezing: 'warm cold', cold: 'cold warm', hot: 'heat', temperature: 'fever', infant: 'baby', kid: 'children', child: 'children', throwing: 'vomit', puke: 'vomit', sick: 'fever vomit', breathe: 'breathing', gas: 'gas monoxide', twister: 'tornado', storm: 'storm tornado', quake: 'earthquake', radiation: 'nuclear', medicine: 'medicine medication', pills: 'medicine', phone: 'call', number: 'call', meet: 'meeting', go: 'meeting', food: 'food', drink: 'water', choke: 'choking', broken: 'broken splint', bite: 'bite' };
+const stem = w => w.length > 4 ? w.replace(/(ing|es|ed|s)$/, '') : w;
+function searchable() {
+  const out = [], add = (from, title, to, lines) => out.push({ from, title, to, lines: lines.filter(Boolean) });
+  const at = data.groups.findIndex(g => g[2].includes('me'));
+  add('Family', 'Who to call', 'emergency/' + at, ['Family and area emergency numbers.', ...(store.get('me')?.people || [])]);
+  add('Family', 'Meeting place and directions', 'go', [goGroup()[0] + '. Plan, directions and maps.']);
+  add('Family', 'Threat watch', 'threat', ['Current alerts for power, internet, health and disasters.']);
+  if (captain()) add('Family', 'Supplies', 'supplies', ['Water and food we have and need.']);
+  topics.forEach((t, i) => add('Educate yourself', t[0], 'learn/' + i, [t[1], ...t[2], ...(captain() ? t[3] : [])]));
+  Object.entries(books).forEach(([key, [name, list]]) => list.forEach((t, i) => add(name, t[0], key + '/' + i, [t[1], ...t[2], ...(detail ? t[3] : [])])));
+  const captainsOnly = ['s-house', 'area-guide', 'docs'];
+  Object.values(data.cards || {}).filter(c => captain() || !captainsOnly.includes(c.id)).forEach(c =>
+    add('Family plan', c.title, 'card/' + c.id, c.id === 'medical' ? ['Your medical card.'] : [...(c.body || '').split('\n'), ...(c.items || []).map(x => x.text.replace(/^# /, ''))]));
+  return out;
+}
+function find(question) {
+  const typed = question.toLowerCase().replace(/[’']/g, '').split(/[^a-z0-9]+/).filter(w => w.length > 1 && !skip.has(w));
+  // Each typed word counts once, however many other words stand for it.
+  const wanted = typed.map(w => [...new Set([w, ...(alike[w] || '').split(' ')].filter(Boolean).map(stem))]);
+  const hits = (text, forms) => text.toLowerCase().split(/[^a-z0-9]+/).some(word => forms.some(f => f.length < 4 ? word === f : word.startsWith(f)));
+  const score = text => wanted.filter(forms => hits(text, forms)).length;
+  return searchable().map(x => {
+    const lines = x.lines.map(line => [score(line), line]).sort((a, b) => b[0] - a[0]);
+    const covered = score([x.title, ...x.lines].join(' '));
+    return { ...x, line: lines[0]?.[1] || '', score: covered * 10 + score(x.title) * 8 + (lines[0]?.[0] || 0) * 3 };
+  }).filter(x => x.score).sort((a, b) => b.score - a.score).slice(0, 5);
+}
+function askPage() {
+  const box = el('input', { type: 'text', value: asked, placeholder: 'What do you need help with?', autocomplete: 'off', enterKeyHint: 'search', ariaLabel: 'Ask Family Hub' });
+  const results = el('div', { className: 'results' });
+  const draw = () => {
+    asked = box.value;
+    if (!asked.trim()) return results.replaceChildren(
+      el('div', { className: 'chips' }, ...['Bleeding', 'Power is out', 'Fever', 'Water', 'Meeting place', 'Who to call'].map(word => button(word, () => { box.value = word; draw(); }))),
+      p('Type, or use your keyboard’s microphone. Works without signal.', 'dim'));
+    const found = find(asked);
+    results.replaceChildren(el('a', { className: 'send help', href: 'tel:911', textContent: 'Call 911' }),
+      ...found.map(x => el('button', { type: 'button', className: 'card hit', onclick: () => show(x.to) }, el('small', { textContent: x.from }), el('b', { textContent: x.title + ' ›' }), el('span', { textContent: x.line }))),
+      ...(found.length ? [] : [p('Nothing found. Try one word, like bleeding, water or power.', 'dim')]));
+  };
+  box.oninput = draw;
+  box.onkeydown = e => { if (e.key === 'Enter') box.blur(); };
+  draw();
+  return [header('Ask Family Hub'), box, results];
+}
+const askButton = () => button('🔍 Ask Family Hub', () => show('ask'), 'ask');
+
 // ---- threat watch ----
 // Public feeds, collected every hour by the repository's scheduled job. Nothing about the family is sent anywhere.
 const THREAT_URL = 'https://raw.githubusercontent.com/coryfroehlich1-star/family-hub/threat-data/threat.json';
@@ -969,6 +1022,11 @@ function show(next) {
   else if (page === 'threat') { app.replaceChildren(...threatPage()); if (!same) refreshThreat(); }
   else if (page.startsWith('survival') || page.startsWith('doctor')) {
     const draw = () => app.replaceChildren(...bookPage(...page.split('/')));
+    draw();
+    checkDetail().then(changed => { if (changed && page === next) draw(), textSize(); });
+  }
+  else if (page === 'ask') {
+    const draw = () => app.replaceChildren(...askPage());
     draw();
     checkDetail().then(changed => { if (changed && page === next) draw(), textSize(); });
   }
