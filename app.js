@@ -194,7 +194,7 @@ const captain = () => !!(store.get('captain') || store.get('owner') || store.get
 function easyHome() {
   app.replaceChildren(el('div', { className: 'easyhome' },
     el('div', { className: 'top' }, h('h1', 'Family Hub'), offlineBadge()),
-    alertBanner(),
+    statusBox(), alertBanner(),
     el('a', { className: 'send help big', href: 'tel:911', textContent: 'Call 911' }),
     textFamily(true), callFirst(),
     el('button', { type: 'button', className: 'send nav big', onclick: () => show('go'), textContent: goGroup()[0] }),
@@ -236,7 +236,7 @@ function home() {
     el('button', { type: 'button', className: 'tile', onclick: () => show('emergency/' + i) }, el('b', { textContent: name }), el('span', { textContent: about })));
   app.replaceChildren(
     el('div', { className: 'top' }, h('h1', 'Family Hub'), temp, offlineBadge()),
-    alertBanner(), calls(), askButton(), textFamily(), callFirst(),
+    statusBox(), alertBanner(), calls(), askButton(), textFamily(), callFirst(),
     el('div', { className: 'tiles' }, ...tiles.filter(Boolean)),
     ...learnRows(),
     bioCard());
@@ -997,6 +997,38 @@ async function refreshThreat() {
     if (res.ok) { store.set('threat', await res.json()); redraw(); }
   } catch {}
 }
+
+// The Threat watch reading at the top of both home pages.
+function statusBox() {
+  const box = el('button', { type: 'button', className: 'glance', onclick: () => show('threat') });
+  const draw = () => {
+    const t = store.get('threat') || {}, s = threatLevels(t);
+    const level = s.overall === 0 && s.missing ? null : s.overall;
+    const color = level === null ? '#a9afb8' : LEVELS[level][1];
+    const head = level === 2 ? 'Take action' : level === 1 ? 'Keep an eye out' : level === 0 ? 'All calm' : 'Can’t say yet';
+    const why = s.warning ? s.warning.event + ' for your town.' : s.weather?.length ? s.weather[0].event + ' for your town.'
+      : s.net > 0 ? 'Internet problems are being reported.' : s.health > 0 ? 'An outbreak report involves the US.'
+      : s.gdacs?.usRed > 0 ? 'Red disaster alert in the US.' : level === 0 ? 'Nothing unusual today.' : 'Some information is missing.';
+    // The oldest reading in use, so an old Calm is not taken for a current one.
+    const times = [Date.parse(t.updated), s.weather && store.get('alerts').at].filter(Boolean);
+    const at = times.length ? new Date(Math.min(...times)) : null;
+    const when = !at ? 'Not checked yet' : 'As of ' + at.toLocaleString([], at.toDateString() === new Date().toDateString()
+      ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    box.style.borderColor = color;
+    box.replaceChildren(
+      el('b', { textContent: head, style: 'color:' + color }), el('span', { textContent: why }),
+      el('div', {}, ...[['Power', s.net], ['Health', s.health], ['Disasters', s.disaster]].map(([name, n]) =>
+        el('em', { style: 'color:' + (n === null ? '#a9afb8' : LEVELS[n][1]) }, name, el('strong', { textContent: n === null ? 'No data' : LEVELS[n][0] })))),
+      el('small', { textContent: when + ' ›' }));
+  };
+  draw();
+  fetchAlerts().then(draw).catch(() => {});
+  fetch(THREAT_URL, { cache: 'no-cache', signal: AbortSignal.timeout(8000) })
+    .then(async res => { if (res.ok) { store.set('threat', await res.json()); draw(); } }).catch(() => {});
+  return box;
+}
+// A phone left open shows a fresh reading when it is picked up again.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && data && page === 'home' && store.get('me')) home(); });
 
 // ---- moving around ----
 const tabs = ['home', 'go', 'supplies', 'me'];
