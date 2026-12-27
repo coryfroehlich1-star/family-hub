@@ -48,7 +48,7 @@ function lockScreen(message) {
       data = await open(key, box);
       // With Face ID on, the key is only kept in its locked form.
       if (!store.get('bio')?.key) store.set('key', b64(key));
-      show(store.get('me') ? 'home' : 'setup');
+      land();
     } catch { note.textContent = 'That code didn’t open it. Check the spelling and try again.'; }
   };
   code.onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -109,7 +109,7 @@ function bioScreen() {
     try {
       const bio = store.get('bio');
       data = await open(await bioKey(bio), await locked());
-      show(store.get('me') ? 'home' : 'setup');
+      land();
     } catch { note.textContent = 'That didn’t unlock it. Try again, or use the passcode.'; }
   };
   app.replaceChildren(h('h1', 'Family Hub'), calls(),
@@ -154,7 +154,7 @@ function setup() {
     button('Finish setup', () => {
       store.set('me', { name: name.value.trim(), home: home.value.trim(), town: town.value.trim(), people: people.map(i => i.value.trim()).filter(Boolean), away: away.value.trim() });
       if (town.value.trim() !== me.town) { store.set('place', null); store.set('alerts', null); }
-      show(trail.includes('me') ? 'me' : 'home');
+      if (trail.includes('me')) show('me'); else land();
     }, 'light'),
     ...(store.get('bio') ? [button('Turn off Face ID or fingerprint', async e => { try { await bioOff(); e.target.remove(); } catch {} })] : []));
 }
@@ -1019,6 +1019,13 @@ window.addEventListener('popstate', () => {
   if (page !== 'home' && store.get('me')) back();
   else if (page === 'home') history.back();
 });
+// A link can ask for one page, such as #threat. The Life Hub app opens pages this way.
+function land() {
+  if (!store.get('me')) return show('setup');
+  show('home');
+  const wanted = location.hash.slice(1);
+  if (['ask', 'threat', 'survival', 'doctor', 'learn'].includes(wanted)) show(wanted);
+}
 function show(next) {
   if (next === 'home') trail = [];
   else if (tabs.includes(next)) trail = ['home'];
@@ -1074,5 +1081,5 @@ function show(next) {
   if (!saved) return lockScreen();
   try { data = await open(bytes(saved), await locked()); }
   catch { return lockScreen('Please enter the passcode again.'); }
-  show(store.get('me') ? 'home' : 'setup');
+  land();
 })();
