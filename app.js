@@ -198,7 +198,7 @@ function easyHome() {
     el('a', { className: 'send help big', href: 'tel:911', textContent: 'Call 911' }),
     textFamily(true), callFirst(),
     el('button', { type: 'button', className: 'send nav big', onclick: () => show('go'), textContent: goGroup()[0] }),
-    askButton(),
+    outageButton(), askButton(),
     button('More help', () => show('more'), 'more'),
     bioCard()));
 }
@@ -236,7 +236,7 @@ function home() {
     el('button', { type: 'button', className: 'tile', onclick: () => show('emergency/' + i) }, el('b', { textContent: name }), el('span', { textContent: about })));
   app.replaceChildren(
     el('div', { className: 'top' }, h('h1', 'Family Hub'), temp, offlineBadge()),
-    statusBox(), alertBanner(), calls(), askButton(), textFamily(), callFirst(),
+    statusBox(), alertBanner(), calls(), outageButton(), askButton(), textFamily(), callFirst(),
     el('div', { className: 'tiles' }, ...tiles.filter(Boolean)),
     ...learnRows(),
     bioCard());
@@ -806,17 +806,88 @@ function bookPage(book, which) {
   return [header(t[0]), list(t[2]), ...(detail ? [h('h2', 'More detail'), list(t[3]), ...(t[4] ? [h('h2', heading), list([pointer(t[4])])] : [])] : [])];
 }
 
+// ---- outage mode ----
+// Days without power, and what is left. The count lives on this phone, so one person should keep it.
+const GALLONS = 1, CALORIES = 2000;
+const num = x => Math.max(0, parseFloat(String(x ?? '').replace(/,/g, '')) || 0);
+const dayOf = start => Math.round((new Date().setHours(0, 0, 0, 0) - new Date(start).setHours(0, 0, 0, 0)) / 86400000) + 1;
+const daysLeft = (have, each, people) => !people ? '–' : (d => d < 10 ? Math.floor(d * 10) / 10 : Math.floor(d))(have / (each * people));
+const JOBS = ['Collect and treat water', 'Eat fridge food first, then freezer, then pantry', 'Check carbon monoxide alarms. Grills and generators stay outside',
+  'Check on anyone older, ill or alone', 'Family check-in at the set times', 'Charge phones and lights. Never run a car in a garage'];
+function outageStart(o, redraw) {
+  const s = data.supplies, has = name => s?.levels?.find(l => l.label === name)?.have;
+  const box = (label, value) => { const i = el('input', { inputMode: 'decimal', autocomplete: 'off', value: value ?? '' }); return [el('label', { className: 'f' }, label, i), i]; };
+  const [pl, people] = box('People to feed', o?.people ?? s?.people);
+  const [wl, water] = box('Gallons of drinking water', o?.water ?? has('Water'));
+  const [fl, food] = box('Calories of food', o?.food ?? has('Food'));
+  return card(pl, wl, fl, p(o ? 'Type what you counted.' : 'Filled in from the supply list. Change anything that is different today.', 'dim'),
+    button(o ? 'Save the count' : 'Start outage mode', () => {
+      store.set('outage', { start: o?.start || Date.now(), people: num(people.value), water: num(water.value), food: num(food.value), jobs: o?.jobs });
+      redraw();
+    }, 'light'));
+}
+let recount = false, ending = false;
+function outagePage() {
+  const redraw = () => { app.replaceChildren(...outagePage()); textSize(); };
+  const o = store.get('outage'), safety = [
+    h('h2', 'Stay safe'), card(p('• Never heat or cook indoors with a grill, camp stove or generator.'), p('• Headache or dizziness: get outside and call 911.'),
+      p('• Cold: live in one room, cover windows, wear layers and a hat.'),
+      p('• Most insulin vials and cartridges can stay at 59 to 86°F for up to 28 days. Check the label or ask a pharmacist. Never freeze it or leave it in heat.'),
+      p('• Other fridge medicine: ask a pharmacist. Powered medical equipment: go where there is power.'),
+      p('• Lake or creek water: filter through cloth, then boil 1 minute. Never use water with scum or a fuel smell.'))];
+  const plan = row('No signal plan', 'Check-in times, radio, notes', 'nosignal');
+  if (!o) return [header('Outage mode'), p('Start this when the power is out and may stay out. It counts the days and what is left.'), outageStart(null, redraw), plan, ...safety];
+  const save = change => { store.set('outage', { ...o, ...change, undo: { water: o.water, food: o.food } }); redraw(); };
+  const left = (title, days, have) => card(el('h3', { textContent: title }), el('b', { className: 'verdict', textContent: days + ' days left', style: 'color:' + (num(days) < 3 ? '#ff7a80' : num(days) < 7 ? '#f0b350' : '#63c28a') }), p(have, 'dim'));
+  const today = new Date().toDateString(), done = o.jobs?.date === today ? o.jobs.done : [];
+  const all = Math.round(o.people * CALORIES);
+  return [header('Outage mode'), el('b', { className: 'verdict', textContent: 'Day ' + dayOf(o.start) }),
+    left('Water', daysLeft(o.water, GALLONS, o.people), `${Math.round(o.water * 10) / 10} gallons for ${o.people} people, ${GALLONS} gallon each a day`),
+    button('Used 1 gallon', () => save({ water: Math.max(0, o.water - 1) })), button('Used 5 gallons', () => save({ water: Math.max(0, o.water - 5) })),
+    button('Added 5 gallons', () => save({ water: o.water + 5 })),
+    left('Food', daysLeft(o.food, CALORIES, o.people), `${Math.round(o.food).toLocaleString('en-US')} calories, ${CALORIES.toLocaleString('en-US')} each a day`),
+    button('Ate one meal, everyone', () => save({ food: Math.max(0, o.food - Math.round(all / 3)) })),
+    button('Ate a full day, everyone', () => save({ food: Math.max(0, o.food - all) })),
+    o.undo ? button('Undo last tap', () => { store.set('outage', { ...o, ...o.undo, undo: null }); redraw(); }) : null,
+    button(recount ? 'Close recount' : 'Recount everything', () => { recount = !recount; redraw(); }),
+    recount ? outageStart(o, () => { recount = false; redraw(); }) : null,
+    h('h2', 'Today'), ...JOBS.map((job, i) => button((done.includes(i) ? '✓ ' : '○ ') + job, () => {
+      store.set('outage', { ...o, jobs: { date: today, done: done.includes(i) ? done.filter(x => x !== i) : [...done, i] } }); redraw();
+    })),
+    plan, ...safety,
+    button(ending ? 'Tap again to end and clear the count' : 'Power is back: end outage mode', () => {
+      if (ending) store.set('outage', null);
+      ending = !ending; redraw();
+    })].filter(Boolean);
+}
+function noSignalPage() {
+  return [header('No signal plan'), p('Suggested. Agree on it as a family, then print it for every house.'),
+    h('h2', 'Check in'), card(p('• Noon and 6 p.m. every day.'), p('• Try a text first. Texts can get through when calls don’t.'), p('• No text for a day: someone goes to check, in daylight, two together.')),
+    h('h2', 'Where to go'), card(p('• Meet at: ' + data.meetingPlace), p('• Stay put if roads are unsafe or officials say to.')),
+    h('h2', 'Leave a note'), card(p('• Tape it inside the front door.'), p('• Write the date and time, who is with you, where you are going and which way.')),
+    h('h2', 'Radio'), card(p('• News: weather radio, 162.400 to 162.550. Keep the clearest.'), p('• Walkie-talkies, if you have them: channel 3, on at noon and 6 p.m.')),
+    button('Print this', () => window.print())];
+}
+const outageButton = () => {
+  const o = store.get('outage');
+  return el('button', { type: 'button', className: 'send nav big', onclick: () => show('outage'), textContent: o ? 'Outage mode: day ' + dayOf(o.start) : 'Power is out' });
+};
+
 // ---- ask ----
 // Searches what is already in the app. Questions are kept on this phone for review, and sent only if the person taps Send.
 let asked = '';
 const skip = new Set('a an the i im my me we our is are am has have had do does did what how to of in on for with and or if it its be can should need help get there someone somebody who when where why this that out up not no'.split(' '));
-const alike = { blood: 'bleed', cut: 'bleed wound', hurt: 'wound', electricity: 'power', electric: 'power', blackout: 'power outage', outage: 'power', freezing: 'warm cold', cold: 'cold warm', hot: 'heat', temperature: 'fever', infant: 'baby', kid: 'children', child: 'children', throwing: 'vomit', puke: 'vomit', sick: 'fever vomit', breathe: 'breathing', gas: 'gas monoxide', twister: 'tornado', storm: 'storm tornado', quake: 'earthquake', radiation: 'nuclear', medicine: 'medicine medication', pills: 'medicine', phone: 'call', number: 'call', meet: 'meeting', go: 'meeting', food: 'food', drink: 'water', choke: 'choking', broken: 'broken splint', bite: 'bite' };
+const alike = { blood: 'bleed', cut: 'bleed wound', hurt: 'wound', electricity: 'power', electric: 'power', blackout: 'power outage', outage: 'power', freezing: 'warm cold', cold: 'cold warm', hot: 'heat', temperature: 'fever', infant: 'baby', kid: 'children', child: 'children', throwing: 'vomit', puke: 'vomit', sick: 'fever vomit', breathe: 'breathing', gas: 'gas monoxide', twister: 'tornado', storm: 'storm tornado', quake: 'earthquake', radiation: 'nuclear', medicine: 'medicine medication', pills: 'medicine', phone: 'call', number: 'call', meet: 'meeting', go: 'meeting', food: 'food', drink: 'water', choke: 'choking', broken: 'broken splint', bite: 'bite', insulin: 'insulin fridge', purify: 'purify treat', treat: 'purify treat', signal: 'signal cell', cell: 'cell signal', ration: 'ration low' };
 const stem = w => w.length > 4 ? w.replace(/(ing|es|ed|s)$/, '') : w;
 function searchable() {
   const out = [], add = (from, title, to, lines) => out.push({ from, title, to, lines: lines.filter(Boolean) });
   const at = data.groups.findIndex(g => g[2].includes('me'));
   add('Family', 'Who to call', 'emergency/' + at, ['Family and area emergency numbers.', ...(store.get('me')?.people || [])]);
   add('Family', 'Meeting place and directions', 'go', [goGroup()[0] + '. Plan, directions and maps.']);
+  add('Outage', 'Insulin and fridge medicine', 'outage', ['Most insulin can stay at room temperature for up to 28 days; check the label. Never freeze it. Other fridge medicine: ask a pharmacist.']);
+  add('Outage', 'Purify lake or creek water', 'outage', ['Purify lake water: filter through cloth, then boil 1 minute.']);
+  add('Outage', 'Water or food running low', 'outage', ['See days of water and food left. Ration food, not drinking water.']);
+  add('Outage', 'No cell service or signal plan', 'nosignal', ['No signal: check in at noon and 6 p.m., leave a note, use the radio.']);
   add('Family', 'Threat watch', 'threat', ['Current alerts for power, internet, health and disasters.']);
   if (captain()) add('Family', 'Supplies', 'supplies', ['Water and food we have and need.']);
   topics.forEach((t, i) => add('Educate yourself', t[0], 'learn/' + i, [t[1], ...t[2], ...(captain() ? t[3] : [])]));
@@ -827,7 +898,7 @@ function searchable() {
   return out;
 }
 function find(question) {
-  const typed = question.toLowerCase().replace(/[’']/g, '').split(/[^a-z0-9]+/).filter(w => w.length > 1 && !skip.has(w));
+  const typed = question.toLowerCase().replace(/[’']/g, '').replace(/running (out|low)( of)?/, ' low ').split(/[^a-z0-9]+/).filter(w => w.length > 1 && !skip.has(w));
   // Each typed word counts once, however many other words stand for it.
   const wanted = typed.map(w => [...new Set([w, ...(alike[w] || '').split(' ')].filter(Boolean).map(stem))]);
   const hits = (text, forms) => text.toLowerCase().split(/[^a-z0-9]+/).some(word => forms.some(f => f.length < 4 ? word === f : word.startsWith(f)));
@@ -1000,7 +1071,7 @@ async function refreshThreat() {
 
 // The Threat watch reading at the top of both home pages.
 function statusBox() {
-  const box = el('button', { type: 'button', className: 'glance', onclick: () => show('threat') });
+  const box = el('button', { type: 'button', className: 'glance', onclick: () => show(box.to || 'threat') });
   const draw = () => {
     const t = store.get('threat') || {}, s = threatLevels(t);
     const level = s.overall === 0 && s.missing ? null : s.overall;
@@ -1014,9 +1085,11 @@ function statusBox() {
     const at = times.length ? new Date(Math.min(...times)) : null;
     const when = !at ? 'Not checked yet' : 'As of ' + at.toLocaleString([], at.toDateString() === new Date().toDateString()
       ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const blind = s.net === null && s.health === null && s.disaster === null;
+    box.to = blind ? 'outage' : 'threat';
     box.style.borderColor = color;
     box.replaceChildren(
-      el('b', { textContent: head, style: 'color:' + color }), el('span', { textContent: why }),
+      el('b', { textContent: blind ? 'No current reading' : head, style: 'color:' + color }), el('span', { textContent: blind ? 'No signal? Tap for the outage plan.' : why }),
       el('div', {}, ...[['Power', s.net], ['Health', s.health], ['Disasters', s.disaster]].map(([name, n]) =>
         el('em', { style: 'color:' + (n === null ? '#a9afb8' : LEVELS[n][1]) }, name, el('strong', { textContent: n === null ? 'No data' : LEVELS[n][0] })))),
       el('small', { textContent: when + ' ›' }));
@@ -1056,7 +1129,7 @@ function land() {
   if (!store.get('me')) return show('setup');
   show('home');
   const wanted = location.hash.slice(1);
-  if (['ask', 'threat', 'survival', 'doctor', 'learn'].includes(wanted)) show(wanted);
+  if (['ask', 'threat', 'survival', 'doctor', 'learn', 'outage', 'nosignal'].includes(wanted)) show(wanted);
 }
 function show(next) {
   if (next === 'home') trail = [];
@@ -1090,6 +1163,8 @@ function show(next) {
     draw();
     checkDetail().then(changed => { if (changed && page === next) draw(), textSize(); });
   }
+  else if (page === 'outage') { ending = false; app.replaceChildren(...outagePage()); }
+  else if (page === 'nosignal') app.replaceChildren(...noSignalPage());
   else if (page === 'links') app.replaceChildren(...linksPage());
   else if (page.startsWith('card/')) app.replaceChildren(...cardPage(page.slice(5)));
   else app.replaceChildren(...emergency(page.split('/')[1]));
