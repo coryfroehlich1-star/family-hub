@@ -152,7 +152,7 @@ function setup() {
     who.setAttribute('aria-label', title + ' name');
     Object.assign(phone, { type: 'tel', inputMode: 'tel', maxLength: 30 });
     phone.setAttribute('aria-label', title + ' phone number');
-    const warn = el('div', { className: 'nonum', textContent: '⚠ Add a phone number' });
+    const warn = el('div', { className: 'nonum', textContent: 'Add a phone number' });
     const check = () => { const bad = !!who.value.trim() && !numberIn(phone.value); warn.hidden = !bad; return bad; };
     who.addEventListener('input', check);
     phone.addEventListener('input', check);
@@ -257,8 +257,8 @@ function easyHome() {
     statusBox(), alertBanner(),
     el('div', { className: 'pair' }, el('a', { className: 'send help', href: 'tel:911', textContent: 'Call 911' }), callFirst()),
     textFamily(true), ...[store.get('outage') && outageButton()].filter(Boolean), needGrid(), glanceCards(),
-    el('div', { className: 'tiles more4' }, tile('🆘 Emergency cards', () => show('cards')), tile('📚 Resources', () => show('resources')),
-      tile('🔍 Ask', () => show('ask')), tile('More help', () => show('more'))),
+    el('div', { className: 'tiles more4' }, tile('Emergency cards', () => show('cards')), tile('Resources', () => show('resources')),
+      tile('Ask', () => show('ask')), tile('More help', () => show('more'))),
     bioCard()));
 }
 function morePage() {
@@ -344,7 +344,7 @@ function mePage() {
     row('My details', me.home || 'Name, address and contacts', 'setup'),
     row('My medical card', 'Stays on your phone', 'card/medical'),
     button(store.get('loc') ? 'Location in status texts: on' : 'Location in status texts: off', locationToggle),
-    store.get('loc') && p('A small 📍 on the text buttons means your location will be in the message. You still tap Send.', 'dim'),
+    store.get('loc') && p('A small dot on the text buttons means your location will be in the message. You still tap Send.', 'dim'),
     sizeButton(),
     button('Owner sign-in', () => show(owner ? 'edit' : 'owner'))].filter(Boolean);
 }
@@ -526,7 +526,7 @@ function alertBanner() {
     const list = activeAlerts();
     slot.hidden = !list.length;
     if (list.length) slot.replaceChildren(el('button', { type: 'button', className: 'alert', onclick: () => show('alerts') },
-      el('b', { textContent: '⚠ ' + list[0].event + (list.length > 1 ? ` (+${list.length - 1})` : '') }), el('span', { textContent: '›' })));
+      el('b', { textContent: 'Warning: ' + list[0].event + (list.length > 1 ? ` (+${list.length - 1})` : '') }), el('span', { textContent: '›' })));
   };
   draw();
   fetchAlerts().then(draw).catch(() => {});
@@ -990,7 +990,7 @@ function bookPage(book, which) {
   const t = topicsIn[which];
   const chapter = book === 'survival' ? 1 : 2;
   if (!t) return [header(name), el('div', { className: 'fmhead' }, el('small', { textContent: 'FAMILY FIELD MANUAL · PART ' + chapter }), el('b', { textContent: name })),
-    p(note, 'dim'), row('🆘 Emergency cards', 'CPR, choking, bleeding and more, with pictures', 'cards'), row('🖨 Printable guide', 'For the fridge and go-bags', 'guide'), ...topicsIn.map((x, i) => row(chapter + '-' + (i + 1) + '  ' + x[0], x[1], book + '/' + i))];
+    p(note, 'dim'), row('Emergency cards', 'CPR, choking, bleeding and more, with pictures', 'cards'), row('Printable guide', 'For the fridge and go-bags', 'guide'), ...topicsIn.map((x, i) => row(chapter + '-' + (i + 1) + '  ' + x[0], x[1], book + '/' + i))];
   const no = chapter + '-' + (Number(which) + 1);
   const letter = i => String.fromCharCode(97 + i) + '. ';
   const block = lines => el('div', { className: 'fmblock' }, ...lines.map((x, i) => p(letter(i) + x)));
@@ -1114,7 +1114,7 @@ function noSignalPage() {
     h('h2', 'Radio'), card(p('• News: weather radio, 162.400 to 162.550. Keep the clearest.'), p('• Walkie-talkies, if you have them: channel 3, on at noon and 6 p.m.')),
     button('Print this', () => window.print())];
 }
-const cardsButton = () => button('🆘 Emergency cards', () => show('cards'), 'ecards');
+const cardsButton = () => button('Emergency cards', () => show('cards'), 'ecards');
 const outageButton = () => {
   const o = store.get('outage');
   return el('button', { type: 'button', className: 'send nav big', onclick: () => show('outage'), textContent: o ? 'Outage mode: day ' + dayOf(o.start) : 'Power is out' });
@@ -1195,7 +1195,7 @@ function askPage() {
   drawReview();
   return [header('Ask Family Hub'), box, results, review];
 }
-const askButton = () => button('🔍 Ask Family Hub', () => show('ask'), 'ask');
+const askButton = () => button('Ask Family Hub', () => show('ask'), 'ask');
 
 // ---- threat watch ----
 // Public feeds, collected every hour by the repository's scheduled job. Nothing about the family is sent anywhere.
@@ -1383,9 +1383,9 @@ const bar = el('nav', { className: 'noprint' });
 function drawBar() {
   if (!bar.isConnected) document.body.append(bar);
   const on = [page, ...[...trail].reverse()].find(x => tabs.includes(x) && x !== 'home') || 'home';
-  const tab = (to, icon, word) => el('button', { type: 'button', className: to === on ? 'on' : '', onclick: () => show(to) }, el('i', { textContent: icon }), word);
+  const tab = (to, icon, word) => el('button', { type: 'button', className: to === on ? 'on' : '', onclick: () => show(to) }, el('i', { innerHTML: ico(icon) }), word);
   bar.hidden = !store.get('me') || !captain();
-  bar.replaceChildren(tab('home', '⌂', 'Home'), tab('go', '➤', goGroup()[0].replace(/^Go to /, '')), tab('supplies', '▦', 'Supplies'), tab('me', '☺', 'Me'));
+  bar.replaceChildren(tab('home', 'house', 'Home'), tab('go', 'run', goGroup()[0].replace(/^Go to /, '')), tab('supplies', 'food', 'Supplies'), tab('me', 'person', 'Me'));
 }
 // One spare history entry lets the phone's Back button step back inside the app instead of closing it.
 const guard = () => { if (page !== 'home' && !history.state?.inApp) history.pushState({ inApp: true }, ''); };

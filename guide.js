@@ -316,7 +316,7 @@ const WILD_PAGES = [
     ...wTitled('Where you can forage', card(p('State parks: ' + wAccess.stateParks), p('State game lands: ' + wAccess.stateGameLands), p('Private property: ' + wAccess.privateProperty)))]],
   ['hunting', 'Hunting and field dressing', 'Deer, small game, birds, safe butchering', wHunt, () => [
     ...wTitled('Safety first', wBullets(wHunt.fundamentals)),
-    ...wTitled('Animals', ...wHunt.species.map(s => wFold(s.name, p('Where: ' + s.habitat), p(`Cook to ${s.cookTempF}°F`), ...s.diseaseRisks.map(x => p('⚠ ' + x)), p(s.processingNotes)))),
+    ...wTitled('Animals', ...wHunt.species.map(s => wFold(s.name, p('Where: ' + s.habitat), p(`Cook to ${s.cookTempF}°F`), ...s.diseaseRisks.map(x => p('' + x)), p(s.processingNotes)))),
     ...wTitled('Field dressing', card(...wHunt.fieldDressingSteps.map(x => p(x))))]],
   ['fishing', 'Fishing Lake Marburg', 'What to catch, how, and how much is safe to eat', wFish, () => [
     card(h('h3', 'Eating limit'), p(wFish.consumptionAdvisory)),
@@ -324,7 +324,7 @@ const WILD_PAGES = [
     ...wTitled('Cleaning and cooking', card(p(`Cook to ${wFish.cleaningAndCooking.cookTempF}°F`), p(wFish.cleaningAndCooking.storage), p(wFish.cleaningAndCooking.safetyNotes))),
     ...wTitled('Paddleboard and ice safety', wBullets(wFish.paddleboardSafety))]],
   ['foraging', 'Foraging', 'Berries, nuts, greens and what to avoid', wForage, () => [
-    card(h('h3', '⚠ Before you pick anything'), p(wForage.identificationRule)),
+    card(h('h3', 'Before you pick anything'), p(wForage.identificationRule)),
     ...wTitled('Deadly look-alikes', wBullets(wForage.poisonousLookAlikes)),
     ...wTitled('Leave alone without expert training', wBullets(wForage.avoidWithoutExpertTraining)),
     ...wTitled('Berries and fruit', ...wForage.berriesAndFruits.map(x => wFold(x.name + ' · ' + x.season, p(x.notes)))),
@@ -364,18 +364,18 @@ WILD_PAGES.splice(1, 0,
 // ---- need it now ----
 // [key, button, what to do right now, more pages]
 const NEEDS = [
-  ['shelter', '🏠 Shelter', ['Leave if there is fire, a gas smell, flooding or damage. Call 911 from outside.', 'If home is safe, stay. Gather everyone in one room.', 'If you must go, take medicine, water, warm layers and phones.', 'Tell family where you are going.'], [['Go to the meeting place', 'Directions and plan', 'first'], ['Shelter', 'When home isn’t safe', 'survival/3']]],
-  ['water', '💧 Water', ['Use bottled or stored water first.', 'Plan 1 gallon per person per day.', 'Unsure water: filter if cloudy, then rolling boil for 1 minute.', 'Boiling does not remove chemicals or algae poisons.'], [['Water', 'Finding, storing and making it safe', 'survival/1'], ['Supplies', 'What we have', 'supplies']]],
-  ['food', '🍞 Food', ['Eat fridge food first, then freezer, then shelf food.', 'Fridge food is good about 4 hours without power.', 'When in doubt, throw it out.'], [['What to eat first', 'Outage meals and timing', 'wild/outage-food'], ['Cooking temperatures and jerky', 'Use a thermometer', 'wild/cooking'], ['Wild food guide', 'Hunting, fishing, foraging', 'wild'], ['Supplies', 'What we have', 'supplies']]],
-  ['warmth', '🔥 Warmth', ['Pick one small room. Close the door and cover windows.', 'Dry layers, hats and blankets. Huddle together.', 'Never run a grill, camp stove or generator indoors or in a garage.', 'Headache, dizziness or sleepiness: get outside and call 911.'], [['Staying warm', 'Layers, dry clothes, one room', 'survival/2'], ['Fire', 'Outdoors only, safely', 'survival/4']]],
-  ['aid', '⛑ First aid', ['Call 911 first.', 'Heavy bleeding: press hard and don’t let up.', 'Poison: call 1-800-222-1222.'], [['Emergency cards', 'CPR, choking, bleeding, with pictures', 'cards'], ['No doctor nearby', 'Home care when help is far', 'doctor']]],
-  ['contact', '📱 Reach family', ['Text first. Texts can get through when calls don’t.', 'No signal: go by the check-in times and leave a note.'], [['No signal plan', 'Check-in times, radio, notes', 'nosignal']]],
+  ['shelter', 'Shelter', ['Leave if there is fire, a gas smell, flooding or damage. Call 911 from outside.', 'If home is safe, stay. Gather everyone in one room.', 'If you must go, take medicine, water, warm layers and phones.', 'Tell family where you are going.'], [['Go to the meeting place', 'Directions and plan', 'first'], ['Shelter', 'When home isn’t safe', 'survival/3']]],
+  ['water', 'Water', ['Use bottled or stored water first.', 'Plan 1 gallon per person per day.', 'Unsure water: filter if cloudy, then rolling boil for 1 minute.', 'Boiling does not remove chemicals or algae poisons.'], [['Water', 'Finding, storing and making it safe', 'survival/1'], ['Supplies', 'What we have', 'supplies']]],
+  ['food', 'Food', ['Eat fridge food first, then freezer, then shelf food.', 'Fridge food is good about 4 hours without power.', 'When in doubt, throw it out.'], [['What to eat first', 'Outage meals and timing', 'wild/outage-food'], ['Cooking temperatures and jerky', 'Use a thermometer', 'wild/cooking'], ['Wild food guide', 'Hunting, fishing, foraging', 'wild'], ['Supplies', 'What we have', 'supplies']]],
+  ['warmth', 'Warmth', ['Pick one small room. Close the door and cover windows.', 'Dry layers, hats and blankets. Huddle together.', 'Never run a grill, camp stove or generator indoors or in a garage.', 'Headache, dizziness or sleepiness: get outside and call 911.'], [['Staying warm', 'Layers, dry clothes, one room', 'survival/2'], ['Fire', 'Outdoors only, safely', 'survival/4']]],
+  ['aid', 'First aid', ['Call 911 first.', 'Heavy bleeding: press hard and don’t let up.', 'Poison: call 1-800-222-1222.'], [['Emergency cards', 'CPR, choking, bleeding, with pictures', 'cards'], ['No doctor nearby', 'Home care when help is far', 'doctor']]],
+  ['contact', 'Reach family', ['Text first. Texts can get through when calls don’t.', 'No signal: go by the check-in times and leave a note.'], [['No signal plan', 'Check-in times, radio, notes', 'nosignal']]],
 ];
 // Three more needs, placed before Reach family.
 NEEDS.splice(5, 0,
-  ['power', '🔦 Power out', ['Flashlights, not candles.', 'Keep fridge and freezer closed. Note the time.', 'Turn on battery saver on every phone.', 'Unplug electronics. Leave one light switched on to show power is back.'], [['Outage plan', 'Track the days and what to do', 'outage'], ['What to eat first', 'Fridge and freezer timing', 'wild/outage-food'], ['Supplies', 'What we have', 'supplies']]],
-  ['toilet', '🚽 Toilet and clean', ['If water or sewer is out, don’t keep flushing.', 'Line a bucket with two trash bags. Cover each use with litter or sawdust.', 'Tie bags closed and keep them away from food, water and children.', 'Wash hands with soap after. Sanitizer if there is no water.'], [['Staying healthy', 'Most sickness can be prevented', 'doctor/6']]],
-  ['medicine', '💊 Medicine', ['Gather everyone’s medicine and a written list with doses.', 'Running low: call the pharmacy or doctor before you run out.', 'Someone needs powered medical equipment: go where there is power, or call 911.', 'Wrong or extra dose: call 1-800-222-1222.'], [['My medical card', 'Stays on your phone', 'card/medical'], ['Medicines', 'Use less, use right', 'doctor/5']]],
+  ['power', 'Power out', ['Flashlights, not candles.', 'Keep fridge and freezer closed. Note the time.', 'Turn on battery saver on every phone.', 'Unplug electronics. Leave one light switched on to show power is back.'], [['Outage plan', 'Track the days and what to do', 'outage'], ['What to eat first', 'Fridge and freezer timing', 'wild/outage-food'], ['Supplies', 'What we have', 'supplies']]],
+  ['toilet', 'Toilet and clean', ['If water or sewer is out, don’t keep flushing.', 'Line a bucket with two trash bags. Cover each use with litter or sawdust.', 'Tie bags closed and keep them away from food, water and children.', 'Wash hands with soap after. Sanitizer if there is no water.'], [['Staying healthy', 'Most sickness can be prevented', 'doctor/6']]],
+  ['medicine', 'Medicine', ['Gather everyone’s medicine and a written list with doses.', 'Running low: call the pharmacy or doctor before you run out.', 'Someone needs powered medical equipment: go where there is power, or call 911.', 'Wrong or extra dose: call 1-800-222-1222.'], [['My medical card', 'Stays on your phone', 'card/medical'], ['Medicines', 'Use less, use right', 'doctor/5']]],
 );
 // What else to know under each one.
 const NEED_DETAIL = {
@@ -477,4 +477,4 @@ function resourcesPage() {
   draw();
   return [header('Resources'), needGrid(), find, list];
 }
-const resourcesButton = () => el('button', { type: 'button', className: 'send big more', onclick: () => show('resources'), textContent: '📚 Resources' });
+const resourcesButton = () => el('button', { type: 'button', className: 'send big more', onclick: () => show('resources'), textContent: 'Resources' });
