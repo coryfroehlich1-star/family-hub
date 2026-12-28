@@ -1378,48 +1378,156 @@ function statusBox() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && data && page === 'home' && store.get('me')) home(); });
 
 // ---- power and water plan ----
-// The wording, numbers and marked-up photos come from the family's locked content; only the layout is here.
+// The photos, pins, steps and starting settings come from the family's locked content.
+// The sums are general rules of thumb: a 400 W panel on a winter or summer day, a 5 kWh battery, a well pump.
+const PW = { open: [0.75, 1.6], shaded: [0.2, 0.45], battery: 4.6, perGallon: 0.0036 };
 function powerPage() {
   const plan = data.powerWater;
-  if (!plan) return [header('Power and water'), p('Not added yet.', 'dim')];
-  const say = (text, size = 18) => el('p', { textContent: text, style: `font-size:${size}px;line-height:1.4;color:#fff` });
-  const title = text => el('h2', { textContent: text, style: 'font-size:23px;color:#fff;margin:18px 2px 0' });
-  const money = n => '$' + n.toLocaleString('en-US');
-  const bar = (name, value, max, label, color) => el('div', { style: 'margin:14px 0' },
-    el('div', { style: 'display:flex;justify-content:space-between;gap:8px;font-size:17px;color:#fff' }, h('b', name), h('span', label)),
-    el('div', { style: 'height:22px;border-radius:8px;background:#0d0e11;margin-top:5px;overflow:hidden' },
-      el('div', { style: `height:100%;width:${Math.max(2, value / max * 100)}%;background:${color}` })));
-  const picture = ([name, src, keys]) => card(h('h3', name),
-    el('img', { className: 'map', src, alt: name + ', marked up. Tap to enlarge.', onclick: () => {
-      const full = el('div', { className: 'full' }, el('img', { src, alt: name }), button('Close', () => full.remove(), 'light'));
-      document.body.append(full);
-    } }),
-    el('ol', { style: 'font-size:18px;line-height:1.4;color:#fff;padding-left:1.3em;margin:10px 0 0' }, ...keys.map(k => h('li', k))));
-  const ticks = store.get('ticks', {});
-  const step = (text, i) => {
-    const id = 'power/' + i;
-    const tick = el('input', { type: 'checkbox', checked: !!ticks[id] });
-    tick.onchange = () => { const t = store.get('ticks', {}); t[id] = tick.checked; store.set('ticks', t); };
-    return el('label', { className: 'tick', style: 'font-size:18px' }, tick, h('span', text));
+  if (!plan || plan.v !== 2) return [header('Power and water'), p(plan ? 'Load the newest plan file.' : 'Not added yet.', 'dim')];
+  const s = { tab: 'power', summer: false, well: true, rainOn: true, qty: {}, ...plan.start, ...store.get('pw', {}) };
+  const save = () => store.set('pw', s);
+  const num = (n, d = 0) => n.toLocaleString('en-US', { maximumFractionDigits: d });
+  const div = (cls, ...kids) => el('div', { className: cls }, ...kids);
+  const text = (cls, t) => el('div', { className: cls, textContent: t });
+  const page = div('pw');
+  const qty = l => s.qty[l[0]] ?? l[3];
+  const gallons = () => s.people * s.level;
+  const pumpKwh = () => s.well ? gallons() * PW.perGallon : 0;
+  const need = () => plan.loads.reduce((t, l) => t + l[2] * qty(l), pumpKwh());
+  const perPanel = () => PW.open[+s.summer] - (PW.open[+s.summer] - PW.shaded[+s.summer]) * s.shade / 100;
+  const made = () => s.panels * perPanel();
+  const panelsNeeded = () => Math.ceil(need() * 1.15 / perPanel());
+  const batteriesNeeded = () => Math.max(1, Math.ceil(need() * 3 / PW.battery));
+  const powerOk = () => made() >= need() * 1.15 && s.batteries * PW.battery >= need() * 3;
+  const rain = () => s.rainOn ? s.roof * s.rain * 0.623 * 0.8 / 30 : 0;
+
+  let live = () => {};
+  const change = () => { save(); live(); };
+  const stepper = (name, note, get, set, min, max, by = 1) => {
+    const out = el('b');
+    const move = d => { set(Math.min(max, Math.max(min, get() + d))); out.textContent = num(get()); change(); };
+    out.textContent = num(get());
+    return div('pw-line', div('pw-name', h('span', name), h('small', note)),
+      el('button', { type: 'button', textContent: '−', ariaLabel: 'Fewer ' + name, onclick: () => move(-by) }), out,
+      el('button', { type: 'button', textContent: '+', ariaLabel: 'More ' + name, onclick: () => move(by) }));
   };
-  const { power, water } = plan, days = Math.floor(water.stored / water.need * 180);
-  const topPower = Math.max(...power.bars.map(b => b[1])), topCost = Math.max(...plan.costs.map(c => c[2]));
-  return [header('Power and water'), say(plan.intro, 22),
-    el('div', { style: 'display:flex;flex-direction:column;gap:8px' }, ...plan.facts.map(([big, small]) =>
-      el('div', { className: 'card', style: 'display:flex;align-items:baseline;gap:12px;padding:12px 16px' },
-        el('b', { textContent: big, style: 'font-size:28px;color:#fff' }), el('span', { textContent: small, style: 'font-size:17px' })))),
-    title('Where it goes'), p('Tap a photo to enlarge it.', 'dim'), ...plan.maps.map(picture),
-    title('Power'), card(...power.bars.map(([name, v, label, color]) => bar(name, v, topPower, label, color)), say(power.note, 17),
-      h('h3', 'Runs'), ...power.runs.map(t => say('• ' + t))),
-    title('Water'), card(bar('Needed, 6 months', water.need, water.need, water.need.toLocaleString('en-US') + ' gal', '#5aa7f0'),
-      bar('Stored, at most', water.stored, water.need, `${water.stored} gal, ${days} days`, '#f0b350'), say(water.note, 17), ...water.todo.map(t => say('• ' + t))),
-    title('Do next'), card(...plan.steps.map(step)),
-    title('Safety'), card(...plan.safety.map(t => say('• ' + t))),
-    el('details', {}, el('summary', { textContent: 'Cost and shopping list' }),
-      ...plan.costs.map(([name, low, high]) => bar(name, high, topCost, `${money(low)}–${money(high)}`, '#e3e3e6')), p(plan.costNote, 'dim'),
-      ...plan.buy.flatMap(([name, ...items]) => [h('h3', name), ...items.map(t => say('• ' + t, 16))]))];
+  const slider = (name, key, min, max, by, show) => {
+    const out = el('b', { textContent: show(s[key]) });
+    const input = el('input', { type: 'range', min, max, step: by, value: s[key], ariaLabel: name });
+    input.oninput = () => { s[key] = +input.value; out.textContent = show(s[key]); change(); };
+    return div('pw-slide', div('pw-between', h('span', name), out), input);
+  };
+  const choose = (options, get, set) => div('pw-choose', ...options.map(([value, label]) =>
+    el('button', { type: 'button', textContent: label, className: get() === value ? 'on' : '', onclick: () => { set(value); save(); draw(); } })));
+  const hero = () => {
+    const ring = div('pw-ring'), big = el('b'), unit = el('small'), verdict = text('pw-verdict', ''), detail = text('pw-detail', '');
+    ring.append(div('', big, unit));
+    return { node: div('pw-hero', ring, verdict, detail), set: (share, value, label, ok, title, more, color) => {
+      ring.style.background = `conic-gradient(${color} ${Math.min(1, share) * 360}deg,#ffffff14 0)`;
+      big.textContent = value; unit.textContent = label;
+      verdict.textContent = title; verdict.className = 'pw-verdict ' + (ok ? 'good' : 'short'); detail.textContent = more;
+    } };
+  };
+  const meter = (name, color) => {
+    const value = el('b'), fill = el('i'); fill.style.background = color;
+    return { node: div('pw-meter', div('pw-between', h('span', name), value), div('pw-track', fill)),
+      set: (v, max, label) => { fill.style.width = (max ? Math.min(100, v / max * 100) : 0) + '%'; value.textContent = label; } };
+  };
+  const photos = kind => plan.maps.filter(m => m.pins.some(q => q[2] === kind)).map(m => {
+    const pins = m.pins.filter(q => q[2] === kind), info = text('pw-info', 'Tap a number.');
+    const dots = pins.map((q, i) => {
+      const dot = el('button', { type: 'button', className: 'pw-pin', textContent: i + 1, ariaLabel: q[3], style: `left:${q[0]}%;top:${q[1]}%` });
+      dot.onclick = () => { dots.forEach(d => d.classList.toggle('on', d === dot)); info.replaceChildren(h('b', q[3]), h('span', q[4])); };
+      return dot;
+    });
+    const img = el('img', { src: m.img, alt: m.name, onclick: () => {
+      const full = div('full', el('img', { src: m.img, alt: m.name }), button('Close', () => full.remove(), 'light'));
+      document.body.append(full);
+    } });
+    return div('pw-card pw-photo', h('h3', m.name), div('pw-frame', img, ...dots), info);
+  });
+
+  const powerTab = () => {
+    const top = hero(), use = meter('You use', '#e3e3e6'), make = meter('Panels make', '#f0b350'), cost = text('pw-cost', '');
+    const fix = button('', () => { s.panels = Math.min(40, panelsNeeded()); s.batteries = Math.min(12, batteriesNeeded()); save(); draw(); }, 'light');
+    const pump = text('pw-small', '');
+    live = () => {
+      const n = need(), m = made(), ok = powerOk(), days = s.batteries * PW.battery / (n || 1);
+      top.set(n ? Math.min(m / (n * 1.15), s.batteries * PW.battery / (n * 3)) : 1, num(m, 1), 'kWh made a day', ok, ok ? 'Holds indefinitely' : 'Falls short',
+        `${num(days, 1)} days on battery with no sun. Goal is 3.`, ok ? '#5fcf8f' : '#f0b350');
+      const max = Math.max(n, m);
+      use.set(n, max, num(n, 1) + ' kWh'); make.set(m, max, num(m, 1) + ' kWh');
+      fix.hidden = ok; fix.textContent = `Fix it: ${panelsNeeded()} panels, ${batteriesNeeded()} batteries`;
+      pump.textContent = s.well ? `Well pump adds ${num(pumpKwh(), 2)} kWh, set by your water use. A 240 V pump needs a bigger inverter: have an electrician check.` : 'Well pump is off.';
+      const extra = s.well ? [1000, 2500] : [0, 0];
+      const money = i => '$' + num(2500 + 2000 * i + s.panels * (350 + 100 * i) + s.batteries * (1000 + 200 * i) + extra[i], 0);
+      cost.textContent = `Rough power cost: ${money(0)} to ${money(1)}`;
+    };
+    return [top.node, div('pw-card', use.node, make.node, fix, cost),
+      div('pw-card', h('h3', 'Your setup'),
+        choose([[false, 'Winter'], [true, 'Summer']], () => s.summer, v => s.summer = v),
+        slider('Tree shade', 'shade', 0, 100, 5, v => v + '%'),
+        stepper('Solar panels', '400 W each', () => s.panels, v => s.panels = v, 0, 40),
+        stepper('Batteries', '5 kWh each', () => s.batteries, v => s.batteries = v, 0, 12)),
+      div('pw-card', h('h3', 'What stays on'),
+        ...plan.loads.map(l => stepper(l[1], l[2] + ' kWh a day each', () => qty(l), v => s.qty[l[0]] = v, 0, l[4])), pump),
+      ...photos('power')];
+  };
+
+  const waterTab = () => {
+    const top = hero(), use = meter('You use', '#e3e3e6'), fall = meter('Rain brings', '#5aa7f0'), backup = text('pw-small', '');
+    live = () => {
+      const g = gallons(), r = rain(), days = g ? s.stored / g : 0;
+      const ok = s.well ? powerOk() : r >= g;
+      const title = s.well ? (ok ? 'Holds while the well works' : 'Fix power so the well runs') : (ok ? 'Rain covers it on average' : 'Runs out without the well');
+      top.set(s.well ? (ok ? 1 : 0.5) : r / (g || 1), num(g), 'gallons a day', ok, title,
+        `Stored water alone lasts ${num(days)} days.`, ok ? '#5aa7f0' : '#f0b350');
+      const max = Math.max(g, r);
+      use.set(g, max, num(g) + ' gal'); fall.set(r, max, num(r) + ' gal');
+      backup.textContent = `If the well fails, rain covers ${num(Math.min(100, r / (g || 1) * 100))}% of this.`;
+    };
+    return [top.node, div('pw-card', use.node, fall.node, backup),
+      div('pw-card', h('h3', 'How much'),
+        stepper('People', 'living here', () => s.people, v => s.people = v, 1, 30),
+        choose([[1, 'Drink'], [3, '+ Cook'], [10, '+ Wash']], () => s.level, v => s.level = v),
+        p(`${s.level} gallon${s.level > 1 ? 's' : ''} per person a day`, 'dim'),
+        stepper('Stored gallons', 'jugs and totes', () => s.stored, v => s.stored = v, 0, 5000, 100)),
+      div('pw-card', h('h3', 'Where it comes from'), h('small', 'Well'),
+        choose([[true, 'Well works'], [false, 'No well']], () => s.well, v => s.well = v),
+        h('small', 'Rain barrels'), choose([[true, 'Collect rain'], [false, 'No rain']], () => s.rainOn, v => s.rainOn = v),
+        ...(s.rainOn ? [slider('Roof feeding barrels', 'roof', 200, 3000, 100, v => num(v) + ' sq ft'),
+          slider('Rain in a month', 'rain', 0, 6, 0.5, v => v + ' in')] : []),
+        p('Filter and disinfect rain and well water before drinking. Pool water is for flushing only.', 'dim')),
+      ...photos('water')];
+  };
+
+  const planTab = () => {
+    live = () => {};
+    const ticks = store.get('ticks', {}), count = text('pw-detail', ''), fill = el('i');
+    fill.style.background = '#5fcf8f';
+    const tally = () => { const done = plan.steps.filter((_, i) => store.get('ticks', {})['power/' + i]).length;
+      count.textContent = `${done} of ${plan.steps.length} done`; fill.style.width = done / plan.steps.length * 100 + '%'; };
+    const rows = plan.steps.map((t, i) => {
+      const id = 'power/' + i, tick = el('input', { type: 'checkbox', checked: !!ticks[id] });
+      tick.onchange = () => { const x = store.get('ticks', {}); x[id] = tick.checked; store.set('ticks', x); tally(); };
+      return el('label', { className: 'tick' }, tick, h('span', t));
+    });
+    tally();
+    const list = (title, items) => div('pw-card', h('h3', title), el('ul', {}, ...items.map(t => h('li', t))));
+    return [div('pw-card', h('h3', 'Do next'), count, div('pw-track', fill), ...rows),
+      list('To last for years', plan.forever), list('Safety', plan.safety)];
+  };
+
+  const draw = () => {
+    const body = { power: powerTab, water: waterTab, plan: planTab }[s.tab]();
+    page.replaceChildren(choose([['power', 'Power'], ['water', 'Water'], ['plan', 'Plan']], () => s.tab, v => s.tab = v), ...body,
+      p('Estimates for planning, not an electrical design.', 'dim'));
+    live();
+  };
+  draw();
+  return [header('Power and water'), page];
 }
-const powerRow = () => data.powerWater && row('Power and water plan', '6 months without the grid', 'power');
+const powerRow = () => data.powerWater && row('Power and water plan', 'Running without the grid, for good', 'power');
 
 // ---- moving around ----
 const tabs = ['home', 'go', 'supplies', 'me'];
