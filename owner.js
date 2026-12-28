@@ -194,7 +194,7 @@ function editMenu() {
     try { await publish(); show('edit'); app.append(card(p('Published. Others get it the next time they open with internet. It can take a few minutes.'))); }
     catch (e) {
       send.disabled = false;
-      note.textContent = e.status === 409 ? 'The other owner just published. Tap Publish again.' : 'Not published. Check your internet and try again. Your changes are saved.';
+      note.textContent = e.status === 409 ? 'The other owner just published. Tap Publish again.' : `Not published (${e.status ? 'GitHub error ' + e.status : e.name + ': ' + e.message}). Your changes are saved.`;
     }
   };
   app.replaceChildren(header('Edit'), p('Changes stay on your phone until you publish.', 'dim'), ownerBioCard(),
