@@ -342,6 +342,42 @@ const WILD_PAGES = [
     card(h('h3', 'Young children'), p(wFamily.youngChildren)), card(h('h3', 'Food first'), p(wFamily.foodPriorities)),
     ...wTitled('Field kit', wBullets(wFamily.fieldKit)), ...wTitled('Ticks and bites', card(p(wFamily.ticksAndExposure))), ...wTitled('Practice plan', wBullets(wFamily.practicePlan))]],
 ];
+// ---- more on food ----
+const stepCard = (title, list) => card(h('h3', title), ...list.map((x, i) => p((i + 1) + '. ' + x)));
+const lineCard = (title, list) => card(h('h3', title), ...list.map(x => p('• ' + x)));
+WILD_PAGES.splice(1, 0,
+  ['outage-food', 'What to eat first', 'Fridge, freezer, then pantry', 'power outage fridge freezer pantry water toddler no-cook throw out', () => [
+    stepCard('Eat in this order', ['Fridge food, in the first 4 hours.', 'Freezer food, while it still has ice crystals or is 40°F or colder.', 'Shelf food: cans, peanut butter, crackers, cereal, dried fruit.']),
+    lineCard('How long cold lasts, door closed', ['Fridge: about 4 hours.', 'Full freezer: about 48 hours.', 'Half-full freezer: about 24 hours.']),
+    lineCard('Throw it out', ['Meat, fish, eggs or leftovers above 40°F for 2 hours or more.', 'Never taste food to see if it is still good.']),
+    lineCard('No-cook meals', ['Peanut butter on crackers or bread.', 'Canned beans, tuna or chicken.', 'Cereal or oats with shelf-stable milk.', 'Canned fruit and vegetables.']),
+    lineCard('Water', ['Plan 1 gallon per person per day, for drinking and washing up.']),
+    lineCard('Young children', ['Soft, small pieces. No whole nuts, whole grapes or hard chunks.'])]],
+  ['cooking', 'Cooking temperatures and jerky', 'Use a food thermometer', 'venison deer rabbit squirrel turkey duck goose fish temperature thermometer jerky dry', () => [
+    lineCard('Cook to at least', ['Deer, rabbit, squirrel: 160°F.', 'Ground meat: 160°F.', 'Turkey, duck, goose and other birds: 165°F.', 'Raccoon, beaver and other furbearers: 165°F.', 'Fish: 145°F.', 'Leftovers: 165°F.']),
+    stepCard('Jerky', ['Slice thin and keep cold until you cook it.', 'Heat first: 160°F for meat, 165°F for birds.', 'Then dry at a steady 130 to 140°F.', 'Heating kills germs that drying alone can miss. It does not protect against CWD.'])]],
+  ['fillet', 'Cleaning a fish', 'Step by step', 'fillet bluegill crappie perch bass catfish', () => [
+    stepCard('Fillet', ['Keep the fish on ice until you clean it.', 'Lay it on its side. Cut down behind the gill to the backbone.', 'Run the knife along the backbone toward the tail.', 'Flip and repeat on the other side.', 'Cut away the rib bones and belly meat.', 'Skin it, trim the fat, and feel for pin bones.', 'Chill right away. Wash hands, knife and board.']),
+    lineCard('Watch out', ['Catfish have sharp spines. Wear a glove.', 'Check fish advisories before you eat your catch.'])]],
+);
+
+// ---- need it now ----
+// [key, button, what to do right now, more pages]
+const NEEDS = [
+  ['shelter', '🏠 Shelter', ['Leave if there is fire, a gas smell, flooding or damage. Call 911 from outside.', 'If home is safe, stay. Gather everyone in one room.', 'If you must go, take medicine, water, warm layers and phones.', 'Tell family where you are going.'], [['Go to the meeting place', 'Directions and plan', 'first'], ['Shelter', 'When home isn’t safe', 'survival/3']]],
+  ['water', '💧 Water', ['Use bottled or stored water first.', 'Plan 1 gallon per person per day.', 'Unsure water: filter if cloudy, then rolling boil for 1 minute.', 'Boiling does not remove chemicals or algae poisons.'], [['Water', 'Finding, storing and making it safe', 'survival/1'], ['Supplies', 'What we have', 'supplies']]],
+  ['food', '🍞 Food', ['Eat fridge food first, then freezer, then shelf food.', 'Fridge food is good about 4 hours without power.', 'When in doubt, throw it out.'], [['What to eat first', 'Outage meals and timing', 'wild/outage-food'], ['Cooking temperatures and jerky', 'Use a thermometer', 'wild/cooking'], ['Wild food guide', 'Hunting, fishing, foraging', 'wild'], ['Supplies', 'What we have', 'supplies']]],
+  ['warmth', '🔥 Warmth', ['Pick one small room. Close the door and cover windows.', 'Dry layers, hats and blankets. Huddle together.', 'Never run a grill, camp stove or generator indoors or in a garage.', 'Headache, dizziness or sleepiness: get outside and call 911.'], [['Staying warm', 'Layers, dry clothes, one room', 'survival/2'], ['Fire', 'Outdoors only, safely', 'survival/4']]],
+  ['aid', '⛑ First aid', ['Call 911 first.', 'Heavy bleeding: press hard and don’t let up.', 'Poison: call 1-800-222-1222.'], [['Emergency cards', 'CPR, choking, bleeding, with pictures', 'cards'], ['No doctor nearby', 'Home care when help is far', 'doctor']]],
+  ['contact', '📱 Reach family', ['Text first. Texts can get through when calls don’t.', 'No signal: go by the check-in times and leave a note.'], [['No signal plan', 'Check-in times, radio, notes', 'nosignal']]],
+];
+const needGrid = () => el('div', {}, el('h2', { textContent: 'Need it now' }), el('div', { className: 'tiles', style: 'grid-template-columns:repeat(3,1fr);margin-top:8px' },
+  ...NEEDS.map(([key, name]) => el('button', { type: 'button', className: 'tile', style: 'min-height:64px;padding:8px;text-align:center', onclick: () => show('need/' + key) }, el('b', { textContent: name, style: 'font-size:14px' })))));
+function needPage(key) {
+  const [, name, now, more] = NEEDS.find(x => x[0] === key) || NEEDS[0];
+  return [header(name), stepCard('Do this now', now), ...(key === 'aid' || key === 'shelter' ? [el('a', { className: 'send help', href: 'tel:911', textContent: 'Call 911' })] : []), h('h2', 'More'), ...more.map(x => row(...x))];
+}
+
 const WILD_LINKS = { paDcnrCodorusHunting: 'Codorus hunting', paDcnrCodorusFishing: 'Codorus fishing', paDepFishAdvisories: 'PA fish advisories', paStateParkRules: 'State park rules',
   paGameCommission: 'PA Game Commission', paFishAndBoatCommission: 'PA Fish and Boat Commission', pennStateExtension: 'Penn State Extension', nchfp: 'Home food preservation (NCHFP)', cdc: 'CDC', foodSafetyGov: 'FoodSafety.gov' };
 
@@ -376,6 +412,6 @@ function resourcesPage() {
   };
   find.oninput = draw;
   draw();
-  return [header('Resources'), find, list];
+  return [header('Resources'), needGrid(), find, list];
 }
 const resourcesButton = () => el('button', { type: 'button', className: 'send big more', onclick: () => show('resources'), textContent: '📚 Resources' });
