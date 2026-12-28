@@ -1509,7 +1509,18 @@ function show(next) {
 }
 
 (async function start() {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    // When a newer version has finished downloading, start it. Only from Home, so nothing being typed is lost.
+    let updated = false;
+    const had = !!navigator.serviceWorker.controller;
+    const restart = () => { if (updated && page === 'home' && !document.hidden) { updated = false; location.reload(); } };
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { updated = true; restart(); } });
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      // A phone that leaves the app open still looks for a new version each time it is picked up.
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) { restart(); reg.update().catch(() => {}); } });
+    }).catch(() => {});
+    addEventListener('click', () => setTimeout(restart, 0));
+  }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   // Lock again after five minutes away.
   let left = 0;
