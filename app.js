@@ -250,13 +250,53 @@ function glanceCards() {
     lines.length && infoCard('World Pulse · ' + when, 'threat', ...lines.slice(0, 2).map(x => el('span', { textContent: x })), link('See all'))].filter(Boolean));
 }
 // The family's home: status, calls, needs, today, then everything else.
+// ---- cyber watch ----
+// Counts of ransomware claims, gathered hourly with the other feeds. Old numbers are left off rather than shown as new.
+let drawCyber = () => {};
+function cyberCard(full) {
+  const box = el('div', { className: 'card cyber' });
+  const draw = () => {
+    const r = (store.get('threat') || {}).ransom, at = r && Date.parse(r.at);
+    const fresh = at && Date.now() - at < 2 * 86400000;
+    const tile = (title, key, than) => {
+      const [now, before] = r[key], change = before ? Math.round((now - before) / before * 100) : 0;
+      return el('div', { className: 'stat' }, el('small', { textContent: title }),
+        el('div', {}, el('b', { textContent: now.toLocaleString('en-US') }),
+          change !== 0 && el('em', { className: change > 0 ? 'up' : 'down', textContent: (change > 0 ? '▲ ' : '▼ ') + Math.abs(change) + '%' })),
+        el('small', { textContent: (change > 0 ? 'more than ' : change < 0 ? 'fewer than ' : 'same as ') + than }));
+    };
+    box.replaceChildren(...[
+      el('div', { className: 'head' }, el('span', { textContent: '🔒 CYBER WATCH' }),
+        fresh && el('span', { textContent: 'Updated ' + new Date(at).toLocaleString([], new Date(at).toDateString() === new Date().toDateString()
+          ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric' }) })),
+      el('h3', { textContent: 'Ransomware activity' }),
+      el('p', { textContent: 'Businesses that hacker gangs say they hit. A claim is not proof.' }),
+      fresh && el('div', { className: 'stats' }, tile('LAST 24 HOURS', 'day', 'the day before'), tile('LAST 7 DAYS', 'week', 'the week before'),
+        tile('LAST 30 DAYS', 'month', 'the month before'), tile('ACTIVE GANGS', 'gangs', 'the month before')),
+      full ? null : button('How to protect yourself ›', () => show('cyber'), 'go'),
+      fresh && el('small', { textContent: 'Source: ransomware.live' })].filter(Boolean));
+  };
+  drawCyber = draw;
+  draw();
+  return box;
+}
+function cyberPage() {
+  return [header('Cyber watch'), cyberCard(true),
+    card(h('h3', 'Has a company you use been hit?'),
+      p('Search the tracker for your bank, doctor, pharmacy or phone company. It needs internet.'),
+      el('a', { className: 'send', href: 'https://www.ransomware.live/', target: '_blank', rel: 'noopener', textContent: 'Check the tracker ›' })),
+    card(h('h3', 'Found one? Do these 3 things'),
+      p('1. Change that password. Don’t use it anywhere else.'),
+      p('2. Turn on the text or app code at sign-in.'),
+      p('3. Watch your bank statements. Hang up on surprise calls asking for codes.'))];
+}
 function easyHome() {
   const tile = (text, onclick) => el('button', { type: 'button', className: 'tile', onclick }, el('b', { textContent: text }));
   app.replaceChildren(el('div', { className: 'easyhome' },
     el('div', { className: 'top' }, h('h1', 'Family Hub'), offlineBadge()),
     statusBox(), alertBanner(),
     el('div', { className: 'pair' }, el('a', { className: 'send help', href: 'tel:911', textContent: 'Call 911' }), callFirst()),
-    textFamily(true), ...[store.get('outage') && outageButton()].filter(Boolean), needGrid(), helperCard(), glanceCards(),
+    textFamily(true), cyberCard(), ...[store.get('outage') && outageButton()].filter(Boolean), needGrid(), helperCard(), glanceCards(),
     el('div', { className: 'tiles more4' }, tile('Emergency cards', () => show('cards')), tile('Resources', () => show('resources')),
       tile('Ask', () => show('ask')), tile('More help', () => show('more'))),
     bioCard()));
@@ -313,7 +353,7 @@ function home() {
   tabBar.append(...Object.keys(sections).map(name => button(name, () => pick(name))));
   app.replaceChildren(el('div', { className: 'hub' },
     el('div', { className: 'top' }, h('h1', 'Family Hub'), offlineBadge(), temp),
-    statusBox(), alertBanner(), textFamily(), needGrid(), resourcesButton(), helperCard(), tabBar, panel,
+    statusBox(), alertBanner(), textFamily(), cyberCard(), needGrid(), resourcesButton(), helperCard(), tabBar, panel,
     bioCard()));
   pick(sections[store.get('homeTab')] ? store.get('homeTab') : 'Family');
   weather(temp);
@@ -1275,7 +1315,7 @@ function threatPage() {
   const updated = p(t.updated ? 'Feeds updated ' + new Date(t.updated).toLocaleString() : 'No feed information yet. Open this page with internet.', 'dim');
   const levels = p('Calm: nothing unusual. Watch: stay aware. Act: follow the family plan.', 'dim');
   const weatherRow = s.weather?.length ? row('Weather alerts', s.weather[0].event, 'alerts') : null;
-  if (!detail) return [header('Family dashboard'), hero, riskTiles(s), ...worldPulse(),
+  if (!detail) return [header('Family dashboard'), hero, riskTiles(s), cyberCard(), ...worldPulse(),
     topic('Power and internet', s.net,
       p(s.net === null ? 'No current information.' : s.net ? 'Internet problems are being reported.' : 'No major internet attacks reported.'),
       p('If power goes out: keep the fridge shut and use generators outside only.')),
@@ -1298,7 +1338,7 @@ function threatPage() {
   ].filter(x => safeUrl(x[3]));
   const todo = [s.overall === 2 ? 'A level is at Act: text the family now' : 'Text the family only if a level reaches Act',
     kev?.edge14 > 0 && 'Update your router and phones this week', 'Recheck water and food totals in Supplies'].filter(Boolean);
-  return [header('Family dashboard'), hero, riskTiles(s), ...worldPulse(),
+  return [header('Family dashboard'), hero, riskTiles(s), cyberCard(), ...worldPulse(),
     topic('Power and internet', s.net,
       fact('SANS internet alert level', s.sans && s.sans[0].toUpperCase() + s.sans.slice(1)),
       fact('Attacked flaws added, 14 days', kev?.count14),
@@ -1339,7 +1379,7 @@ async function refreshThreat() {
   fetchAlerts().then(redraw).catch(() => {});
   try {
     const res = await fetch(THREAT_URL, { cache: 'no-cache', signal: AbortSignal.timeout(8000) });
-    if (res.ok) { store.set('threat', await res.json()); redraw(); }
+    if (res.ok) { store.set('threat', await res.json()); redraw(); drawCyber(); }
   } catch {}
 }
 
@@ -1372,7 +1412,7 @@ function statusBox() {
   draw();
   fetchAlerts().then(draw).catch(() => {});
   fetch(THREAT_URL, { cache: 'no-cache', signal: AbortSignal.timeout(8000) })
-    .then(async res => { if (res.ok) { store.set('threat', await res.json()); draw(); } }).catch(() => {});
+    .then(async res => { if (res.ok) { store.set('threat', await res.json()); draw(); drawCyber(); } }).catch(() => {});
   return box;
 }
 // A phone left open shows a fresh reading when it is picked up again.
@@ -1700,6 +1740,7 @@ function show(next) {
   else if (page === 'outage') { ending = false; app.replaceChildren(...outagePage()); }
   else if (page === 'nosignal') app.replaceChildren(...noSignalPage());
   else if (page === 'links') app.replaceChildren(...linksPage());
+  else if (page === 'cyber') { app.replaceChildren(...cyberPage()); if (!same) refreshThreat(); }
   else if (page.startsWith('need/')) app.replaceChildren(...needPage(page.split('/')[1]));
   else if (page === 'resources') app.replaceChildren(...resourcesPage());
   else if (page.startsWith('wild')) app.replaceChildren(...wildPage(page.split('/')[1]));
