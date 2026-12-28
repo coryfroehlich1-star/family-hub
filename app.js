@@ -129,6 +129,9 @@ function bioCard() {
   return slot;
 }
 
+// Saved details, or blanks on a phone that hasn't been set up yet.
+const mine = () => store.get('me', { name: '', home: '', town: '', people: [] });
+
 // ---- setup ----
 function setup() {
   const me = store.get('me', { name: '', home: '', town: '', people: [] });
@@ -333,7 +336,7 @@ function firstPlace() {
     row('Family jobs', 'Who does what', 'card/family-jobs')];
 }
 function mePage() {
-  const me = store.get('me');
+  const me = mine();
   return [el('div', { className: 'top' }, h('h1', me.name || 'Me')),
     me.name && el('div', { className: 'mine' }, face(me.name, 110), !photoOf(me.name) && p('Text your photo to one of the two owners to have it added.', 'dim')),
     row('My details', me.home || 'Name, address and contacts', 'setup'),
@@ -433,7 +436,7 @@ function lines(c) {
   const out = [];
   if (c.editable) {
     const box = el('textarea', { value: store.get('text.' + c.id, c.body) });
-    const me = store.get('me');
+    const me = mine();
     if (c.id === 's-house' && me.home) box.value = box.value.replace(/^Home address:[^\n]*/m, 'Home address: ' + me.home);
     box.oninput = () => store.set('text.' + c.id, box.value);
     out.push(p('Type here. It saves on your phone.', 'dim'), box);
@@ -452,7 +455,7 @@ function lines(c) {
   return out;
 }
 function myContacts() {
-  const people = store.get('me').people;
+  const people = mine().people;
   if (!people.length) return [p('Add them under My details.', 'dim')];
   return people.flatMap(line => {
     const number = (line.match(/\+?[\d(][\d\s().-]{5,}\d/) || [''])[0];
@@ -481,7 +484,7 @@ function smsHref(numbers, message) {
   return isApple() ? `sms:${numbers.length ? '/open?addresses=' + numbers.join(',') + '&' : '&'}body=${body}` : `sms:${numbers.join(',')}?body=${body}`;
 }
 function textFamily(easy) {
-  const me = store.get('me');
+  const me = mine();
   const numbers = [...me.people, me.away || ''].map(line => dial(numberIn(line))).filter(Boolean);
   // Good news goes only to whoever an owner listed for check-ins. A call for help goes to everyone saved.
   const captains = (data.checkin || []).map(line => dial(numberIn(line))).filter(Boolean);
@@ -536,7 +539,7 @@ function alertsPage() {
 }
 // ---- the out-of-area contact ----
 function awayCard() {
-  const line = store.get('me').away;
+  const line = mine().away;
   if (!line || !numberIn(line)) return card(h('h3', 'Out-of-area contact'), p('One person far from home. When local calls jam, everyone checks in with them.', 'dim'), button('Add under My details', () => show('setup'), 'light'));
   const number = dial(numberIn(line));
   return card(h('h3', 'Out-of-area contact'), p(line), el('a', { className: 'tel', href: 'tel:' + number, textContent: 'Call' }), ' ',
@@ -550,7 +553,7 @@ const face = (name, size) => photoOf(name)
 const nameIn = line => line.replace(numberIn(line), '').replace(/[\s:,\-–]+$/, '').trim();
 // The first saved contact gets a one-tap call button.
 function callFirst() {
-  const line = store.get('me').people.find(numberIn);
+  const line = mine().people.find(numberIn);
   if (!line) return button('＋ Add a family phone number', () => show('setup'), 'add');
   const name = nameIn(line);
   return el('a', { className: 'send call', href: 'tel:' + dial(numberIn(line)) }, photoOf(name) && face(name, 34), 'Call ' + (name || numberIn(line)));
@@ -563,7 +566,7 @@ function navigateButton() {
 }
 function printPlan() {
   const f = data.flyer, part = s => [h('h3', s[0]), ...s.slice(1).map(t => p(t))];
-  const people = store.get('me').people;
+  const people = mine().people;
   return [el('div', { className: 'top noprint' }, button('‹ Back', back), h('h1', 'Printed plan')),
     button('Print', () => window.print(), 'light noprint'),
     p('If nothing happens, open Family Hub in Safari or Chrome and print from there.', 'dim noprint'),
@@ -571,7 +574,7 @@ function printPlan() {
       ...part(f.sections[0]), ...part(f.sections[1]),
       ...(data.backup ? [h('h3', 'Backup: ' + data.backup.heading), p(data.backup.name + ' house: ' + data.backup.address), p(data.backup.note)] : []),
       h('h3', 'First'), p('☐ Get safe   ☐ Check on everyone   ☐ Text, don’t call   ☐ Grab medications'),
-      h('h3', 'Numbers'), p('Emergency 911'), p('Poison Help 1-800-222-1222'), ...people.map(x => p(x)), ...(store.get('me').away ? [p('Out of area: ' + store.get('me').away)] : []), p('______________________   ______________'))];
+      h('h3', 'Numbers'), p('Emergency 911'), p('Poison Help 1-800-222-1222'), ...people.map(x => p(x)), ...(mine().away ? [p('Out of area: ' + mine().away)] : []), p('______________________   ______________'))];
 }
 function offlineBadge() {
   const box = el('span', { className: 'ready', textContent: 'Saving…' });
@@ -1388,17 +1391,20 @@ window.addEventListener('popstate', () => {
   if (!data) return;
   const full = document.querySelector('.full');
   if (full) { full.remove(); return guard(); }
-  if (page !== 'home' && store.get('me')) back();
+  if (page !== 'home' && (store.get('me') || trail.length)) back();
   else if (page === 'home') history.back();
 });
 // A link can ask for one page, such as #threat. The Life Hub app opens pages this way.
+// It opens even on a phone that isn't set up yet; Back then goes to setup.
+const linked = ['ask', 'threat', 'survival', 'doctor', 'learn', 'outage', 'nosignal', 'cards', 'guide', 'links'];
+const wantedPage = () => linked.find(x => x === location.hash.slice(1));
 function land() {
-  if (!store.get('me')) return show('setup');
-  show('home');
-  const wanted = location.hash.slice(1);
-  if (['ask', 'threat', 'survival', 'doctor', 'learn', 'outage', 'nosignal', 'cards', 'guide'].includes(wanted)) show(wanted);
+  show(store.get('me') ? 'home' : 'setup');
+  if (wantedPage()) show(wantedPage());
 }
+window.addEventListener('hashchange', () => { if (data && wantedPage()) show(wantedPage()); });
 function show(next) {
+  if (next === 'home' && !store.get('me')) next = 'setup';
   if (next === 'home') trail = [];
   else if (tabs.includes(next)) trail = ['home'];
   else if (trail.includes(next)) trail = trail.slice(0, trail.indexOf(next));
