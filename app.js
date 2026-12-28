@@ -171,6 +171,7 @@ function setup() {
   let anyway = false;
   app.replaceChildren(store.get('me') ? header('My details') : h('h1', 'Family Hub'), p('Make it yours. This stays on your phone.'), nameL, homeL, townL, list, away.box,
     el('div', {}, button('Add another', () => add(''))),
+    ...(store.get('me') ? [] : [button('Skip for now', () => { store.set('me', mine()); show('home'); })]),
     card(h('h3', 'Already filled in'), ...['Family meeting place: ' + data.meetingPlace, 'Meet-up plan and family jobs', 'Directions and maps', 'Area emergency numbers'].map(t => p('✓  ' + t))),
     button('Finish setup', e => {
       // Stop once at a box with no number. A second tap saves it as it is.
@@ -1396,13 +1397,15 @@ window.addEventListener('popstate', () => {
 });
 // A link can ask for one page, such as #threat. The Life Hub app opens pages this way.
 // It opens even on a phone that isn't set up yet; Back then goes to setup.
-const linked = ['ask', 'threat', 'survival', 'doctor', 'learn', 'outage', 'nosignal', 'cards', 'guide', 'links'];
-const wantedPage = () => linked.find(x => x === location.hash.slice(1));
+const linked = /^(go|supplies|me|more|captain|first|alerts|print|plan|maps|threat|cards|guide|survival|doctor|learn|ask|outage|nosignal|links|setup|card\/[\w-]+|emergency\/\d+)(\/[\w-]+)*$/;
+const wantedPage = () => { const x = location.hash.slice(1); return linked.test(x) ? x : ''; };
+// A link naming a page that no longer exists goes Home instead of stopping the app.
+const openLinked = () => { try { if (wantedPage()) show(wantedPage()); } catch { show('home'); } };
 function land() {
   show(store.get('me') ? 'home' : 'setup');
-  if (wantedPage()) show(wantedPage());
+  openLinked();
 }
-window.addEventListener('hashchange', () => { if (data && wantedPage()) show(wantedPage()); });
+window.addEventListener('hashchange', () => { if (data) openLinked(); });
 function show(next) {
   if (next === 'home' && !store.get('me')) next = 'setup';
   if (next === 'home') trail = [];
