@@ -221,7 +221,7 @@ const captain = () => !!(store.get('captain') || store.get('owner') || store.get
 function easyHome() {
   app.replaceChildren(el('div', { className: 'easyhome' },
     el('div', { className: 'top' }, h('h1', 'Family Hub'), offlineBadge()),
-    statusBox(), alertBanner(), familyStatus(),
+    statusBox(), alertBanner(),
     el('a', { className: 'send help big', href: 'tel:911', textContent: 'Call 911' }),
     textFamily(true), callFirst(),
     el('button', { type: 'button', className: 'send nav big', onclick: () => show('go'), textContent: goGroup()[0] }),
@@ -262,14 +262,14 @@ function home() {
   const tiles = data.groups.map(([name, about, ids], i) => ids[0] !== 'supplies' && !ids.includes('comp-directions') && !ids.includes('s-grid') &&
     el('button', { type: 'button', className: 'tile', onclick: () => show('emergency/' + i) }, el('b', { textContent: name }), el('span', { textContent: about })));
   const sections = {
-    Family: [familyStatus(), callFirst()],
+    Family: [callFirst()],
     Emergency: [outageButton(), cardsButton()],
     Plans: [askButton(), el('div', { className: 'tiles' }, ...tiles.filter(Boolean))],
     News: [...worldPulse(), ...learnRows()],
   };
   const panel = el('div', { className: 'stack' });
   const phone = callFirst();
-  sections.Family[1] = phone;
+  sections.Family[0] = phone;
   if (phone.classList.contains('add')) phone.className = 'addline';
   const tabBar = el('div', { className: 'tabs' });
   const pick = name => {
@@ -453,97 +453,6 @@ function smsHref(numbers, message) {
   const body = encodeURIComponent(message);
   return isApple() ? `sms:${numbers.length ? '/open?addresses=' + numbers.join(',') + '&' : '&'}body=${body}` : `sms:${numbers.join(',')}?body=${body}`;
 }
-// ---- check-in ----
-// A safe or on-my-way tap is also noted for the captains. This public key can only seal; reading takes the private half.
-const CHECKIN_KEY = 'BJWsBzJxdlzD7w7LgQobBRgaZCyonF5K5yTV5lDojcwgFpGsatrlC6u7qpJx5Ga7VWIXhKM0zM2yOuZnj3eVWUY';
-const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-async function sealAnswer(name, status) {
-  const theirs = await crypto.subtle.importKey('raw', unb64u(CHECKIN_KEY), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
-  const mine = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
-  const shared = await crypto.subtle.deriveBits({ name: 'ECDH', public: theirs }, mine.privateKey, 256);
-  const key = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', shared), 'AES-GCM', false, ['encrypt']);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify({ n: name, s: status }))));
-  const point = new Uint8Array(await crypto.subtle.exportKey('raw', mine.publicKey));
-  return btoa(String.fromCharCode(...point, ...iv, ...sealed));
-}
-async function noteCheckIn(status) {
-  try {
-    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', unb64u(CHECKIN_KEY)));
-    const topic = 'fh-' + [...hash.slice(0, 16)].map(x => x.toString(16).padStart(2, '0')).join('');
-    const name = (store.get('me').name || 'Someone').replace(/["\\|]/g, '');
-    await fetch('https://ntfy.sh/' + topic, { method: 'POST', body: await sealAnswer(name, status), keepalive: true });
-  } catch (e) { /* the text still goes */ }
-}
-// ---- family status ----
-// Each tap on I’m safe, On my way or Need help is posted sealed with the family key, so only unlocked phones can read it.
-const STATUS = { safe: ['Safe', '#8fd0a8'], way: ['On the way', '#8fc0f0'], help: ['Needs help', '#ff8a8f'] };
-const DAY_HALF = 12 * 3600000;
-let drawBoard = () => {};
-async function boardTopic() {
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array([...new Uint8Array(familyKey), ...new TextEncoder().encode('status')])));
-  return 'https://ntfy.sh/fh-s-' + [...hash.slice(0, 16)].map(x => x.toString(16).padStart(2, '0')).join('');
-}
-const nameKey = n => String(n).trim().toLowerCase();
-function keepStatus(x) {
-  if (!x || typeof x.n !== 'string' || !STATUS[x.s] || !nameKey(x.n)) return;
-  const all = store.get('board', {}), id = 'n:' + nameKey(x.n);
-  if (!all[id] || all[id].at <= x.at) { all[id] = { n: x.n.trim().slice(0, 40), s: x.s, at: x.at }; store.set('board', all); }
-}
-async function postStatus(status) {
-  try {
-    const name = (store.get('me').name || '').trim();
-    if (!name) return;
-    const key = await crypto.subtle.importKey('raw', familyKey, 'AES-GCM', false, ['encrypt']), iv = random(12);
-    const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify({ n: name, s: status }))));
-    const r = await fetch(await boardTopic(), { method: 'POST', body: b64(new Uint8Array([...iv, ...sealed])), keepalive: true });
-    if (!r.ok) return;
-    keepStatus({ n: name, s: status, at: Date.now() });
-    drawBoard();
-  } catch (e) { /* the text still goes */ }
-}
-async function readStatuses() {
-  const res = await fetch((await boardTopic()) + '/json?poll=1&since=12h', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
-  if (!res.ok) throw 0;
-  const key = await crypto.subtle.importKey('raw', familyKey, 'AES-GCM', false, ['decrypt']);
-  for (const line of (await res.text()).split('\n').filter(Boolean)) {
-    try {
-      const msg = JSON.parse(line); if (msg.event !== 'message') continue;
-      const raw = bytes(msg.message);
-      const x = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12))));
-      keepStatus({ n: x.n, s: x.s, at: msg.time * 1000 });
-    } catch (e) { /* not one of ours */ }
-  }
-}
-function familyStatus() {
-  const slot = el('div', { className: 'card' });
-  let note = 'Last 12 hours.';
-  const draw = () => {
-    const recent = Object.values(store.get('board', {})).filter(x => Date.now() - x.at < DAY_HALF);
-    const used = new Set();
-    const find = name => {
-      const hit = recent.filter(x => nameKey(x.n) === nameKey(name) || nameKey(x.n).split(' ')[0] === nameKey(name)).sort((a, b) => b.at - a.at)[0];
-      if (hit) used.add(hit);
-      return hit;
-    };
-    const rows = (data.roster || []).map(name => [name, find(name)]);
-    rows.push(...recent.filter(x => !used.has(x)).map(x => [x.n, x]));
-    const line = ([name, x]) => el('div', { className: 'who' }, face(name, 38),
-      el('span', {}, h('b', name), el('small', { textContent: x ? new Date(x.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Not yet' })),
-      el('em', { className: x ? x.s : 'none', textContent: x ? STATUS[x.s][0] : 'No check-in' }));
-    slot.replaceChildren(h('h3', 'Family status'), ...rows.map(line),
-      p(rows.length ? note : 'No one has checked in yet. ' + note, 'dim'),
-      ...(store.get('me').name ? [] : [button('Add your name to show your status', () => show('setup'))]));
-  };
-  const load = async () => {
-    try { await readStatuses(); note = 'Last 12 hours.'; } catch (e) { note = 'Can’t check right now. Showing what this phone last saw.'; }
-    draw();
-  };
-  draw(); load();
-  const timer = setInterval(() => page !== 'home' ? clearInterval(timer) : slot.isConnected && load(), 30000);
-  drawBoard = draw;
-  return slot;
-}
 function textFamily(easy) {
   const me = store.get('me');
   const numbers = [...me.people, me.away || ''].map(line => dial(numberIn(line))).filter(Boolean);
@@ -555,7 +464,6 @@ function textFamily(easy) {
       const a = el('a', { className: 'send ' + cls, textContent: easy && label === 'Need help' ? 'I need help' : label });
       // a small pin in the corner shows that the location is in the message
       const status = cls === 'help' ? '' : cls;
-      a.addEventListener('click', () => { postStatus(cls); if (status) noteCheckIn(status); });
       a.fill = () => { a.href = smsHref(status && captains.length ? captains : numbers, message + (fresh() ? ' My location: ' + spot.link : '')); a.classList.toggle('pin', !!fresh()); };
       a.fill();
       return a;

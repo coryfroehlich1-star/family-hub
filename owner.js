@@ -201,7 +201,6 @@ function editMenu() {
     link('Family photos', 'Add the pictures people send you', 'edit/photos'),
     link('Links and videos', 'Add pages and videos for everyone', 'edit/links'),
     link('World Pulse', 'Change the headlines on the family dashboard', 'edit/pulse'),
-    link('Family status names', 'Who is listed on Home', 'edit/roster'),
     link('Who gets check-ins', 'The only people texted by I’m safe and On my way', 'edit/checkin'),
     card(h('h3', changes.length ? `${changes.length} ${changes.length === 1 ? 'change' : 'changes'} not published` : 'Nothing to publish'),
       ...changes.map(k => p(label(k), 'dim')), send, note,
