@@ -1,5 +1,5 @@
 """Collects public alert feeds into threat.json for the app's Threat watch page. Standard library only."""
-import json, re, sys, urllib.request, xml.etree.ElementTree as ET
+import json, re, sys, time, urllib.request, xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
@@ -78,13 +78,40 @@ def gdacs():
     out['items'] = sorted(items, key=lambda x: (x['us'], x['level'] == 'Red', x['date']), reverse=True)[:3]
     return out
 
+def ransom():
+    # Businesses that ransomware gangs claim to have hit, counted by when the claim was found. Numbers only, no names.
+    month, rows = NOW.replace(day=1), []
+    for i in range(3):   # this month and the two before cover the 60 days compared below
+        if i:
+            time.sleep(65)   # the free feed allows one call a minute
+        got = json.loads(get(f'https://api.ransomware.live/v2/victims/{month.year}/{month.month:02d}'))
+        if not isinstance(got, list):
+            raise ValueError('unexpected reply')
+        rows += got
+        month = (month - timedelta(days=1)).replace(day=1)
+    seen = []
+    for x in rows:
+        try:
+            when = datetime.fromisoformat(x['discovered'])
+        except (KeyError, TypeError, ValueError):
+            continue
+        seen.append((when if when.tzinfo else when.replace(tzinfo=timezone.utc), x.get('group')))
+    def span(days, back):
+        end = NOW - timedelta(days=days * back)
+        return [g for when, g in seen if end - timedelta(days=days) < when <= end]
+    out = {name: [len(span(days, 0)), len(span(days, 1))] for name, days in (('day', 1), ('week', 7), ('month', 30))}
+    out['gangs'] = [len(set(span(30, 0))), len(set(span(30, 1)))]
+    if not out['month'][0]:
+        raise ValueError('no recent claims')
+    return out
+
 def main(path):
     try:
         data = json.load(open(path))
     except Exception:
         data = {}
     errors = {}
-    for name, fn in (('sans', sans), ('kev', kev), ('who', who), ('gdacs', gdacs)):
+    for name, fn in (('sans', sans), ('kev', kev), ('who', who), ('gdacs', gdacs), ('ransom', ransom)):
         try:
             data[name] = dict(fn(), at=STAMP)
         except Exception as e:   # keep the last good copy; its "at" time shows how old it is
