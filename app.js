@@ -256,7 +256,7 @@ function easyHome() {
     el('div', { className: 'top' }, h('h1', 'Family Hub'), offlineBadge()),
     statusBox(), alertBanner(),
     el('div', { className: 'pair' }, el('a', { className: 'send help', href: 'tel:911', textContent: 'Call 911' }), callFirst()),
-    textFamily(true), ...[store.get('outage') && outageButton()].filter(Boolean), needGrid(), glanceCards(),
+    textFamily(true), ...[store.get('outage') && outageButton()].filter(Boolean), needGrid(), helperCard(), glanceCards(),
     el('div', { className: 'tiles more4' }, tile('Emergency cards', () => show('cards')), tile('Resources', () => show('resources')),
       tile('Ask', () => show('ask')), tile('More help', () => show('more'))),
     bioCard()));
@@ -313,7 +313,7 @@ function home() {
   tabBar.append(...Object.keys(sections).map(name => button(name, () => pick(name))));
   app.replaceChildren(el('div', { className: 'hub' },
     el('div', { className: 'top' }, h('h1', 'Family Hub'), offlineBadge(), temp),
-    statusBox(), alertBanner(), textFamily(), needGrid(), resourcesButton(), tabBar, panel,
+    statusBox(), alertBanner(), textFamily(), needGrid(), resourcesButton(), helperCard(), tabBar, panel,
     bioCard()));
   pick(sections[store.get('homeTab')] ? store.get('homeTab') : 'Family');
   weather(temp);
@@ -1137,6 +1137,7 @@ function searchable() {
   add('Outage', 'Water or food running low', 'outage', ['See days of water and food left. Ration food, not drinking water.']);
   add('Outage', 'No cell service or signal plan', 'nosignal', ['No signal: check in at noon and 6 p.m., leave a note, use the radio.']);
   add('Family', 'Threat watch', 'threat', ['Current alerts for power, internet, health and disasters.']);
+  HELP.forEach(([short, title, lines], i) => add('Quick help', title, 'help/' + i, [short, ...lines]));
   if (captain()) add('Family', 'Supplies', 'supplies', ['Water and food we have and need.']);
   topics.forEach((t, i) => add('Educate yourself', t[0], 'learn/' + i, [t[1], ...t[2], ...(captain() ? t[3] : [])]));
   Object.entries(books).forEach(([key, [name, list]]) => list.forEach((t, i) => add(name, t[0], key + '/' + i, [t[1], ...t[2], ...(detail ? t[3] : []), ...(guides[t[0]] || []).flatMap(g => [g[0], ...g[1]])])));
@@ -1376,6 +1377,42 @@ function statusBox() {
 }
 // A phone left open shows a fresh reading when it is picked up again.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && data && page === 'home' && store.get('me')) home(); });
+
+// ---- quick help ----
+// Short power and water answers for the Home box and Ask. They are built in, so they work without signal.
+// Water treatment and generator rules follow CDC and EPA emergency guidance.
+const HELP = [
+  ['Safe water', 'Make water safe to drink', ['Cloudy water: let it settle or pour it through a clean cloth first.',
+    'Best: bring it to a rolling boil for 1 minute.',
+    'Cannot boil: add 8 drops of 6% unscented bleach to 1 gallon (6 drops if it is 8.25%). Wait 30 minutes.',
+    'Use twice the bleach if the water is cloudy or very cold.',
+    'Boiling and bleach do not remove fuel or chemicals. Never drink pool water.']],
+  ['Generator', 'Run the generator safely', ['Outside only, at least 20 feet from doors and windows. Never in the garage.',
+    'Keep carbon monoxide alarms on inside.',
+    'Never plug it into a wall outlet. Use only the inlet box and transfer switch.',
+    'Turn it off and let it cool before adding fuel. Keep it dry.',
+    'Headache, dizzy or sick to your stomach: get to fresh air and call 911.']],
+  ['Save power', 'Make the battery last', ['Keep the fridge and freezer shut. A shut fridge stays cold about 4 hours, a full freezer about 2 days.',
+    'Charge phones and radios during the day, when the panels are working.',
+    'Do not run heaters, kettles or anything that makes heat from the battery.',
+    'Turn off lights and chargers you are not using.']],
+  ['Flushing', 'Flush with no running water', ['Pour a bucket of water fast and straight into the bowl.',
+    'Use pool water or rain water, not drinking water.',
+    'If drains are backing up, stop. Line a bucket with a trash bag and use that.']],
+  ['No tap water', 'Nothing comes out of the tap', ['Check that the well pump has power.',
+    'Drink from stored jugs and totes first.',
+    'The water heater tank holds water too. Turn off its power or gas before draining it.',
+    'Rain and stream water must be filtered and then boiled or treated.']],
+];
+function helpPage(i) {
+  const [, title, lines] = HELP[i] || HELP[0];
+  return [header(title), card(el('ol', { className: 'qh-steps' }, ...lines.map(t => h('li', t)))),
+    ...(data.powerWater ? [button('Open the power and water plan', () => show('power'), 'light')] : []),
+    el('a', { className: 'send help', href: 'tel:911', textContent: 'Call 911' })];
+}
+const helperCard = () => el('div', { className: 'card qh' }, h('h3', 'Quick help'),
+  el('div', { className: 'qh-grid' }, ...HELP.slice(0, 4).map(([short], i) => button(short, () => show('help/' + i)))),
+  button('Ask something else', () => show('ask'), 'qh-ask'));
 
 // ---- power and water plan ----
 // The photos, pins, steps and starting settings come from the family's locked content.
@@ -1634,6 +1671,7 @@ function show(next) {
   else if (page === 'home') home();
   else if (page === 'go') app.replaceChildren(...goPage());
   else if (page === 'power') app.replaceChildren(...powerPage());
+  else if (page.startsWith('help/')) app.replaceChildren(...helpPage(+page.slice(5)));
   else if (page === 'more') app.replaceChildren(...morePage());
   else if (page === 'captain') app.replaceChildren(...captainPage());
   else if (page === 'me') app.replaceChildren(...mePage());
