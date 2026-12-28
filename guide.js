@@ -383,17 +383,62 @@ const NEED_DETAIL = {
   water: [['No way to boil: use bleach', ['Plain, unscented household bleach only.', '6% bleach: 8 drops per gallon. 8.25% bleach: 6 drops.', 'Cloudy or very cold water: double it.', 'Stir and wait 30 minutes.']], ['Water already in the house', ['Water heater tank.', 'Ice in the freezer.', 'Toilet tank (not the bowl), only if no cleaners are in it, and treat it first.']]],
   food: [['Feeding young children', ['Soft, small pieces.', 'No whole nuts, whole grapes or hard chunks.', 'Mix formula only with safe water.']]],
   warmth: [['Cold emergency signs: call 911', ['Shivering, very tired, confused, fumbling hands, slurred speech.', 'Babies: bright red, cold skin and very low energy.', 'Get them warm and dry. Warm the chest and middle first.']], ['Frostbite', ['Numb, white or grayish skin.', 'Do not rub it. Do not walk on frostbitten feet if you can avoid it.']], ['Generator', ['Outdoors only, at least 20 feet from doors, windows and vents.']]],
-  aid: [['Heavy bleeding', ['Press hard with cloth, without lifting to look.', 'Arm or leg that won’t stop: tourniquet 2 to 3 inches above the wound, not on a joint. Note the time.']], ['Burns', ['Cool running water for at least 10 minutes.', 'No ice, butter or creams. Cover loosely.']], ['Not breathing normally', ['Call 911 on speaker and start CPR.', 'Open Emergency cards below for the steps.']]],
+  aid: [['Heavy bleeding', ['Press hard with cloth, without lifting to look.', 'Arm or leg that won’t stop: tourniquet 2 to 3 inches above the wound, not on a joint. Note the time.']], ['Burns', ['Cool running water for 20 minutes.', 'No ice, butter or creams. Cover loosely.']], ['Not breathing normally', ['Call 911 on speaker and start CPR.', 'Open Emergency cards below for the steps.']]],
   power: [['Carbon monoxide', ['Never run a generator, grill or camp stove indoors or in a garage.', 'Generator at least 20 feet from doors, windows and vents.', 'Headache, dizziness, nausea or sleepiness: get out and call 911.']], ['Downed lines', ['Stay far away. Treat every line as live. Call 911.']]],
   toilet: [['Keep well', ['Wash before cooking and eating.', 'Keep one person’s cup and towel their own.', 'Vomiting or diarrhea: give small, frequent sips of safe water.']]],
   medicine: [['Do ahead of time', ['Keep extra medicine when the pharmacy allows.', 'Write down allergies, conditions and doctors on each medical card.']]],
   contact: [['Make the message count', ['Say who you are with, where you are, what you need.', 'One text to the out-of-area contact.', 'Keep calls short to save battery.']]],
 };
+// Drawn pictures for the need pages. Plain SVG, so they work with no signal.
+const sT = (x, y, t, size = 14, fill = '#edeef0', anchor = 'middle') => `<text x="${x}" y="${y}" font-size="${size}" font-weight="700" fill="${fill}" text-anchor="${anchor}">${t}</text>`;
+const sR = (x, y, w, hh, fill, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="6" fill="${fill}" ${extra}/>`;
+const sL = (d, stroke = '#edeef0', w = 3, fill = 'none') => `<path d="${d}" stroke="${stroke}" stroke-width="${w}" fill="${fill}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const viz = (title, height, parts) => {
+  const box = el('div', { className: 'card' });
+  box.innerHTML = `<svg viewBox="0 0 320 ${height}" role="img" aria-label="${title}" style="width:100%;height:auto;display:block">${parts.join('')}</svg>`;
+  box.prepend(h('h3', title));
+  return box;
+};
+const jug = (x, pct, drops) => [sL(`M${x + 34} 12h22v14l18 18v76H${x + 16}V44l18-18z`, '#8fc0f0', 3, '#8fc0f022'),
+  sT(x + 45, 80, drops, 30), sT(x + 45, 100, 'drops', 13), sT(x + 45, 140, pct + ' bleach', 14, '#f0b350')];
+const coldBar = (y, label, hours, width, color) => [sT(4, y + 15, label, 13, '#edeef0', 'start'), sR(112, y, width, 22, color), sT(118 + width, y + 16, hours, 13, '#edeef0', 'start')];
+const flow = (x, a, b) => [sR(x, 14, 88, 64, '#ffffff14', 'stroke="#8fc0f0" stroke-width="2"'), sT(x + 44, 42, a), sT(x + 44, 62, b)];
+const generator = () => viz('Generator: far from the house', 170, [
+  sL('M14 128V66l46-38 46 38v62z', '#edeef0', 3, '#ffffff14'), sR(30, 82, 22, 20, '#8fc0f0'), sR(70, 86, 22, 42, '#8a8f99'),
+  sR(246, 98, 58, 30, '#f0b350'), sL('M254 98v-10h40v10'), sL('M306 108c10 0 6-12 14-14', '#a9afb8'),
+  sL('M112 112h128M120 104l-8 8 8 8M232 104l8 8-8 8', '#7ddc9a'), sT(176, 98, '20 feet or more', 15, '#7ddc9a'),
+  sT(160, 156, 'Never indoors or in a garage', 14, '#ff7a80')]);
+const drawn = {
+  shelter: () => [
+    viz('One warm room', 170, [sL('M20 150V60l140-46 140 46v90z', '#edeef0', 3, '#ffffff0d'), sL('M160 150V78h120', '#f0b350', 4),
+      sL('M186 96h40v30h-40zM186 111h40M206 96v30', '#8fc0f0'), sL('M186 92c8 12 4 26-2 38M226 92c-8 12-4 26 2 38', '#f0b350'),
+      sT(220, 144, 'Door shut', 13), sT(90, 116, 'Close off', 13, '#a9afb8'), sT(90, 134, 'the rest', 13, '#a9afb8')]),
+    viz('Stuck in a car: clear the pipe', 150, [sL('M60 100V78h36l26-30h88l30 30h38v22z', '#edeef0', 3, '#ffffff14'), sL('M128 54h38v24h-58zM176 54h28l22 24h-50z', '#8fc0f0'),
+      '<circle cx="104" cy="102" r="17" fill="#22242a" stroke="#edeef0" stroke-width="4"/><circle cx="234" cy="102" r="17" fill="#22242a" stroke="#edeef0" stroke-width="4"/>',
+      sL('M60 96H40', '#f0b350', 6), sL('M4 118q8-20 22-10 14-6 20 10z', '#ffffff', 2, '#ffffff'), sT(70, 140, 'Snow away from pipe', 13, '#f0b350'), sT(250, 140, '10 min an hour', 13)])],
+  water: () => [
+    viz('Best: boil it', 130, [sL('M110 46h100v46H110zM96 56h14M210 56h14', '#edeef0', 3, '#8fc0f033'), sL('M140 34q-8-10 0-20M160 34q-8-10 0-20M180 34q-8-10 0-20', '#a9afb8'),
+      sL('M134 118q-6-12 6-20 0 12 8 20zM160 118q-6-12 6-20 0 12 8 20z', '#f0b350', 2, '#f0b350'), sT(52, 66, '1 minute', 16), sT(52, 86, 'rolling boil', 13), sT(268, 74, 'then cool', 13)]),
+    viz('No boiling: drops per gallon', 172, [...jug(30, '6%', 8), ...jug(200, '8.25%', 6), sT(160, 74, 'or', 15, '#a9afb8'), sT(160, 166, 'Stir. Wait 30 minutes. Cloudy: double.', 13)])],
+  food: () => [viz('How long it stays cold, door shut', 124, [...coldBar(8, 'Fridge', '4 hr', 16, '#ff7a80'), ...coldBar(46, 'Freezer, half', '24 hr', 82, '#f0b350'), ...coldBar(84, 'Freezer, full', '48 hr', 164, '#7ddc9a')])],
+  warmth: () => [generator()],
+  power: () => [generator()],
+  toilet: () => [viz('Bucket toilet', 180, [sL('M86 40l12 128h84l12-128', '#edeef0', 3, '#ffffff10'), sL('M80 40h120', '#edeef0', 7),
+      sL('M90 46l12 112h76l12-112', '#8fc0f0'), sL('M96 46l11 104h66l11-104', '#8fc0f0'), sR(108, 122, 64, 24, '#a8895c'),
+      sT(46, 80, '2 bags', 14, '#8fc0f0'), sL('M66 90l28 8', '#8fc0f0', 2), sT(266, 120, 'Litter or', 13), sT(266, 138, 'sawdust', 13), sL('M234 128h-60', '#edeef0', 2)])],
+  medicine: () => [viz('Grab these together', 130, [sR(34, 40, 56, 66, '#f0b350'), sR(40, 24, 44, 16, '#edeef0'), sL('M62 58v30M47 73h30', '#22242a', 7),
+      sR(132, 24, 56, 82, '#edeef0'), sL('M142 44h36M142 58h36M142 72h36M142 86h22', '#22242a'), '<g fill="none" stroke="#8fc0f0" stroke-width="3"><circle cx="244" cy="66" r="18"/><circle cx="292" cy="66" r="18"/><path d="M262 62q6-6 12 0"/></g>',
+      sT(62, 124, 'Medicine', 13), sT(160, 124, 'List + doses', 13), sT(268, 124, 'Glasses', 13)])],
+  contact: () => [viz('One text goes a long way', 100, [...flow(4, 'You', 'text'), ...flow(116, 'Out-of-area', 'contact'), ...flow(228, 'Rest of', 'family'),
+      sL('M96 46h16M106 40l6 6-6 6M208 46h16M218 40l6 6-6 6', '#7ddc9a'), sT(160, 96, 'Who · where · what you need', 13, '#a9afb8')])],
+  aid: () => [['Not breathing: CPR', 'cpr', 'cards/0'], ['Heavy bleeding: tourniquet', 'bleed', 'cards/2'], ['Breathing but passed out: on their side', 'side', 'cards/6']]
+    .map(([title, pic, to]) => el('div', { className: 'card' }, h('h3', title), picture(pic), button('Show the steps', () => show(to), 'ecard'))),
+};
 const needGrid = () => el('div', {}, el('h2', { textContent: 'Need it now' }), el('div', { className: 'tiles', style: 'grid-template-columns:repeat(3,1fr);margin-top:8px' },
   ...NEEDS.map(([key, name]) => el('button', { type: 'button', className: 'tile', style: 'min-height:64px;padding:8px;text-align:center', onclick: () => show('need/' + key) }, el('b', { textContent: name, style: 'font-size:14px' })))));
 function needPage(key) {
   const [, name, now, more] = NEEDS.find(x => x[0] === key) || NEEDS[0];
-  return [header(name), stepCard('Do this now', now), ...(key === 'aid' || key === 'shelter' ? [el('a', { className: 'send help', href: 'tel:911', textContent: 'Call 911' })] : []), ...(NEED_DETAIL[key] || []).map(([t, list]) => lineCard(t, list)), h('h2', 'More'), ...more.map(x => row(...x))];
+  return [header(name), stepCard('Do this now', now), ...(key === 'aid' || key === 'shelter' ? [el('a', { className: 'send help', href: 'tel:911', textContent: 'Call 911' })] : []), ...(drawn[key] ? drawn[key]() : []), ...(NEED_DETAIL[key] || []).map(([t, list]) => lineCard(t, list)), h('h2', 'More'), ...more.map(x => row(...x))];
 }
 
 const WILD_LINKS = { paDcnrCodorusHunting: 'Codorus hunting', paDcnrCodorusFishing: 'Codorus fishing', paDepFishAdvisories: 'PA fish advisories', paStateParkRules: 'State park rules',
