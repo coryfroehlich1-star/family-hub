@@ -340,8 +340,9 @@ function editPower() {
   file.onchange = async () => {
     try {
       const plan = JSON.parse(await file.files[0].text());
-      const listed = ['facts', 'power', 'runs', 'off', 'water', 'waterNotes', 'safety', 'costs', 'steps', 'buy'];
-      if (typeof plan.intro !== 'string' || !listed.every(k => Array.isArray(plan[k]))) throw 0;
+      const listed = ['facts', 'maps', 'safety', 'costs', 'steps', 'buy'];
+      if (typeof plan.intro !== 'string' || !listed.every(k => Array.isArray(plan[k])) || !plan.power?.bars || !plan.water?.need) throw 0;
+      if (!plan.maps.every(m => String(m[1]).startsWith('data:image/'))) throw 0;
       change('power:plan', [JSON.stringify(plan)]);
       note.textContent = 'Plan file ready. Go back and publish.';
     } catch { note.textContent = 'That isn’t a plan file.'; }

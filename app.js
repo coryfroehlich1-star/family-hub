@@ -1378,35 +1378,46 @@ function statusBox() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && data && page === 'home' && store.get('me')) home(); });
 
 // ---- power and water plan ----
-// The wording and numbers come from the family's locked content; only the layout is here.
+// The wording, numbers and marked-up photos come from the family's locked content; only the layout is here.
 function powerPage() {
   const plan = data.powerWater;
   if (!plan) return [header('Power and water'), p('Not added yet.', 'dim')];
-  const box = (title, note) => el('div', { style: 'border:2px solid #8fc0f0;border-radius:12px;padding:10px 12px;text-align:center' },
-    el('b', { textContent: title, style: 'display:block' }), el('span', { textContent: note, className: 'dim' }));
-  const flow = steps => el('div', { style: 'display:flex;flex-direction:column;gap:4px' },
-    ...steps.flatMap(([title, note], i) => [i ? el('div', { textContent: '↓', style: 'text-align:center;color:#8fc0f0', ariaHidden: 'true' }) : null, box(title, note)]).filter(Boolean));
-  const list = lines => lines.map(t => p('• ' + t));
-  const top = Math.max(...plan.costs.map(c => c[2]));
+  const say = (text, size = 18) => el('p', { textContent: text, style: `font-size:${size}px;line-height:1.4;color:#fff` });
+  const title = text => el('h2', { textContent: text, style: 'font-size:23px;color:#fff;margin:18px 2px 0' });
   const money = n => '$' + n.toLocaleString('en-US');
-  const bar = ([name, low, high]) => el('div', { style: 'margin:10px 0' },
-    el('div', { style: 'display:flex;justify-content:space-between;gap:8px' }, h('b', name), h('span', `${money(low)} – ${money(high)}`)),
-    el('div', { className: 'bar' }, el('i', { style: `width:${high / top * 100}%` })));
+  const bar = (name, value, max, label, color) => el('div', { style: 'margin:14px 0' },
+    el('div', { style: 'display:flex;justify-content:space-between;gap:8px;font-size:17px;color:#fff' }, h('b', name), h('span', label)),
+    el('div', { style: 'height:22px;border-radius:8px;background:#0d0e11;margin-top:5px;overflow:hidden' },
+      el('div', { style: `height:100%;width:${Math.max(2, value / max * 100)}%;background:${color}` })));
+  const picture = ([name, src, keys]) => card(h('h3', name),
+    el('img', { className: 'map', src, alt: name + ', marked up. Tap to enlarge.', onclick: () => {
+      const full = el('div', { className: 'full' }, el('img', { src, alt: name }), button('Close', () => full.remove(), 'light'));
+      document.body.append(full);
+    } }),
+    el('ol', { style: 'font-size:18px;line-height:1.4;color:#fff;padding-left:1.3em;margin:10px 0 0' }, ...keys.map(k => h('li', k))));
   const ticks = store.get('ticks', {});
   const step = (text, i) => {
     const id = 'power/' + i;
     const tick = el('input', { type: 'checkbox', checked: !!ticks[id] });
     tick.onchange = () => { const t = store.get('ticks', {}); t[id] = tick.checked; store.set('ticks', t); };
-    return el('label', { className: 'tick' }, tick, h('span', text));
+    return el('label', { className: 'tick', style: 'font-size:18px' }, tick, h('span', text));
   };
-  return [header('Power and water'), p(plan.intro),
-    el('div', { className: 'pstrip' }, ...plan.facts.map(([big, small]) => el('div', {}, el('b', { textContent: big, style: 'font-size:22px' }), h('span', small)))),
-    card(h('h3', 'Power'), flow(plan.power), h('h3', 'Runs'), ...list(plan.runs), h('h3', 'Stays off'), ...list(plan.off)),
-    card(h('h3', 'Water'), flow(plan.water), ...list(plan.waterNotes)),
-    card(h('h3', 'Safety'), ...list(plan.safety)),
-    card(h('h3', 'Cost'), ...plan.costs.map(bar), p(plan.costNote, 'dim')),
-    card(h('h3', 'Do these in order'), ...plan.steps.map(step)),
-    el('details', {}, el('summary', { textContent: 'What to buy' }), ...plan.buy.flatMap(([title, ...items]) => [h('h3', title), ...list(items)]))];
+  const { power, water } = plan, days = Math.floor(water.stored / water.need * 180);
+  const topPower = Math.max(...power.bars.map(b => b[1])), topCost = Math.max(...plan.costs.map(c => c[2]));
+  return [header('Power and water'), say(plan.intro, 22),
+    el('div', { style: 'display:flex;flex-direction:column;gap:8px' }, ...plan.facts.map(([big, small]) =>
+      el('div', { className: 'card', style: 'display:flex;align-items:baseline;gap:12px;padding:12px 16px' },
+        el('b', { textContent: big, style: 'font-size:28px;color:#fff' }), el('span', { textContent: small, style: 'font-size:17px' })))),
+    title('Where it goes'), p('Tap a photo to enlarge it.', 'dim'), ...plan.maps.map(picture),
+    title('Power'), card(...power.bars.map(([name, v, label, color]) => bar(name, v, topPower, label, color)), say(power.note, 17),
+      h('h3', 'Runs'), ...power.runs.map(t => say('• ' + t))),
+    title('Water'), card(bar('Needed, 6 months', water.need, water.need, water.need.toLocaleString('en-US') + ' gal', '#5aa7f0'),
+      bar('Stored, at most', water.stored, water.need, `${water.stored} gal, ${days} days`, '#f0b350'), say(water.note, 17), ...water.todo.map(t => say('• ' + t))),
+    title('Do next'), card(...plan.steps.map(step)),
+    title('Safety'), card(...plan.safety.map(t => say('• ' + t))),
+    el('details', {}, el('summary', { textContent: 'Cost and shopping list' }),
+      ...plan.costs.map(([name, low, high]) => bar(name, high, topCost, `${money(low)}–${money(high)}`, '#e3e3e6')), p(plan.costNote, 'dim'),
+      ...plan.buy.flatMap(([name, ...items]) => [h('h3', name), ...items.map(t => say('• ' + t, 16))]))];
 }
 const powerRow = () => data.powerWater && row('Power and water plan', '6 months without the grid', 'power');
 
