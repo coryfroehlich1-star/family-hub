@@ -263,7 +263,7 @@ function home() {
     el('button', { type: 'button', className: 'tile', onclick: () => show('emergency/' + i) }, el('b', { textContent: name }), el('span', { textContent: about })));
   app.replaceChildren(
     el('div', { className: 'top' }, h('h1', 'Family Hub'), temp, offlineBadge()),
-    statusBox(), alertBanner(), calls(), cardsButton(), outageButton(), askButton(), textFamily(), callFirst(),
+    statusBox(), alertBanner(), ...worldPulse(), cardsButton(), outageButton(), askButton(), textFamily(), callFirst(),
     el('div', { className: 'tiles' }, ...tiles.filter(Boolean)),
     ...learnRows(),
     bioCard());
