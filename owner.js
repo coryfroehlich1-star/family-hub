@@ -105,6 +105,7 @@ function section(key, from = data) {
   if (kind === 'photo') return [from.photos?.[name] || ''];
   if (kind === 'links') return from.links || [];
   if (kind === 'checkin') return from.checkin || [];
+  if (kind === 'roster') return from.roster || [];
   if (kind === 'pulse') return from.pulse || PULSE;
   if (name === 'intro') return [from.flyer.intro];
   return from.flyer.sections[+name].slice(1);
@@ -123,6 +124,7 @@ function label(key) {
   if (kind === 'photo') return 'Photo: ' + name;
   if (kind === 'links') return 'Links and videos';
   if (kind === 'checkin') return 'Who gets check-ins';
+  if (kind === 'roster') return 'Names on family status';
   if (kind === 'pulse') return 'World Pulse headlines';
   return name === 'intro' ? 'Family plan: opening' : 'Family plan: ' + data.flyer.sections[+name][0];
 }
@@ -144,6 +146,7 @@ function applyDraft(target) {
       if (lines[0]) target.photos[name] = lines[0]; else delete target.photos[name];
     } else if (kind === 'links') target.links = lines;
     else if (kind === 'checkin') target.checkin = lines;
+    else if (kind === 'roster') target.roster = lines;
     else if (kind === 'pulse') { target.pulse = lines; target.pulseDate = new Date().toLocaleDateString('en-CA'); }
     else if (name === 'intro') target.flyer.intro = lines.join(' ');
     else target.flyer.sections[+name] = [target.flyer.sections[+name][0], ...lines];
@@ -198,6 +201,7 @@ function editMenu() {
     link('Family photos', 'Add the pictures people send you', 'edit/photos'),
     link('Links and videos', 'Add pages and videos for everyone', 'edit/links'),
     link('World Pulse', 'Change the headlines on the family dashboard', 'edit/pulse'),
+    link('Family status names', 'Who is listed on Home', 'edit/roster'),
     link('Who gets check-ins', 'The only people texted by I’m safe and On my way', 'edit/checkin'),
     card(h('h3', changes.length ? `${changes.length} ${changes.length === 1 ? 'change' : 'changes'} not published` : 'Nothing to publish'),
       ...changes.map(k => p(label(k), 'dim')), send, note,
@@ -304,6 +308,14 @@ function editPulse() {
         save([...lines, kind.value.trim() + ': ' + what.value.trim()]);
       }, 'light'), note));
 }
+function editRoster() {
+  const lines = current('roster');
+  const save = next => { change('roster', next); show('edit/roster'); };
+  const name = el('input', { type: 'text', placeholder: 'Name, as typed under My details', maxLength: 40 });
+  app.replaceChildren(back2('Family status names', 'edit'), p('These names always show on Home, even before they check in. Publish when you’re done.', 'dim'),
+    ...lines.map((line, i) => card(h('h3', line), button('Remove', () => save(lines.filter((_, n) => n !== i))))),
+    card(el('label', { className: 'f' }, 'Name', name), el('p', {}), button('Add', () => { if (name.value.trim()) save([...lines, name.value.trim()]); }, 'light')));
+}
 function editCheckIn() {
   const lines = current('checkin');
   const save = next => { change('checkin', next); show('edit/checkin'); };
@@ -327,6 +339,7 @@ function ownerScreen(next) {
   else if (what === 'photos') editPhotos();
   else if (what === 'links') editLinks();
   else if (what === 'checkin') editCheckIn();
+  else if (what === 'roster') editRoster();
   else if (what === 'pulse') editPulse();
   else editList(what);
 }
