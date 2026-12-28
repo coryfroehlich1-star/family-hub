@@ -168,5 +168,5 @@ function addStrip(root) {
     root.querySelector(':scope > .pstrip')?.after(chart);
   }
 }
-const pictureUp = () => { const root = document.getElementById('app'); if (typeof page === 'undefined' || !root.firstChild) return; addStrip(root); addMarks(root); };
+const pictureUp = () => { const root = document.getElementById('app'); if (typeof page === 'undefined' || !root.firstChild) return; addStrip(root); addDiagrams(root); addMarks(root); };
 new MutationObserver(pictureUp).observe(document.getElementById('app'), { childList: true, subtree: true });
