@@ -259,14 +259,30 @@ function captainPage() {
 function home() {
   if (!captain()) return easyHome();
   const temp = el('span', { className: 'temp' });
-  const tiles = data.groups.map(([name, about, ids], i) => ids[0] !== 'supplies' && !ids.includes('comp-directions') &&
+  const tiles = data.groups.map(([name, about, ids], i) => ids[0] !== 'supplies' && !ids.includes('comp-directions') && !ids.includes('s-grid') &&
     el('button', { type: 'button', className: 'tile', onclick: () => show('emergency/' + i) }, el('b', { textContent: name }), el('span', { textContent: about })));
-  app.replaceChildren(
-    el('div', { className: 'top' }, h('h1', 'Family Hub'), temp, offlineBadge()),
-    statusBox(), alertBanner(), familyStatus(), ...worldPulse(), cardsButton(), outageButton(), askButton(), textFamily(), callFirst(),
-    el('div', { className: 'tiles' }, ...tiles.filter(Boolean)),
-    ...learnRows(),
-    bioCard());
+  const sections = {
+    Family: [familyStatus(), callFirst()],
+    Emergency: [outageButton(), cardsButton()],
+    Plans: [askButton(), el('div', { className: 'tiles' }, ...tiles.filter(Boolean))],
+    News: [...worldPulse(), ...learnRows()],
+  };
+  const panel = el('div', { className: 'stack' });
+  const phone = callFirst();
+  sections.Family[1] = phone;
+  if (phone.classList.contains('add')) phone.className = 'addline';
+  const tabBar = el('div', { className: 'tabs' });
+  const pick = name => {
+    store.set('homeTab', name);
+    panel.replaceChildren(...sections[name].filter(Boolean));
+    [...tabBar.children].forEach(x => { x.className = x.textContent === name ? 'on' : ''; x.ariaPressed = String(x.textContent === name); });
+  };
+  tabBar.append(...Object.keys(sections).map(name => button(name, () => pick(name))));
+  app.replaceChildren(el('div', { className: 'hub' },
+    el('div', { className: 'top' }, h('h1', 'Family Hub'), offlineBadge(), temp),
+    statusBox(), alertBanner(), textFamily(), tabBar, panel,
+    bioCard()));
+  pick(sections[store.get('homeTab')] ? store.get('homeTab') : 'Family');
   weather(temp);
 }
 function goPage() {
@@ -512,9 +528,9 @@ function familyStatus() {
     };
     const rows = (data.roster || []).map(name => [name, find(name)]);
     rows.push(...recent.filter(x => !used.has(x)).map(x => [x.n, x]));
-    const line = ([name, x]) => el('div', { style: 'display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #ffffff14' },
-      h('b', name), el('span', { textContent: x ? STATUS[x.s][0] + ' · ' + new Date(x.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'No check-in',
-        style: 'font-weight:600;color:' + (x ? STATUS[x.s][1] : '#a9afb8') }));
+    const line = ([name, x]) => el('div', { className: 'who' }, face(name, 38),
+      el('span', {}, h('b', name), el('small', { textContent: x ? new Date(x.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Not yet' })),
+      el('em', { className: x ? x.s : 'none', textContent: x ? STATUS[x.s][0] : 'No check-in' }));
     slot.replaceChildren(h('h3', 'Family status'), ...rows.map(line),
       p(rows.length ? note : 'No one has checked in yet. ' + note, 'dim'),
       ...(store.get('me').name ? [] : [button('Add your name to show your status', () => show('setup'))]));
@@ -524,7 +540,7 @@ function familyStatus() {
     draw();
   };
   draw(); load();
-  const timer = setInterval(() => slot.isConnected ? load() : clearInterval(timer), 30000);
+  const timer = setInterval(() => page !== 'home' ? clearInterval(timer) : slot.isConnected && load(), 30000);
   drawBoard = draw;
   return slot;
 }
