@@ -218,12 +218,39 @@ const goGroup = () => data.groups.find(g => g[2].includes('comp-directions'));
 // Home is the emergency screen: calls, texts and six buttons, without scrolling.
 // Captains (the people in charge) always get the full view. Everyone else gets a few big buttons.
 const captain = () => !!(store.get('captain') || store.get('owner') || store.get('ownerBio'));
+// ---- at a glance, on the simple home screen ----
+const infoCard = (title, to, ...lines) => el('button', { type: 'button', className: 'card info', onclick: () => show(to) }, el('small', { textContent: title }), ...lines);
+const skyWords = code => code === 0 ? 'Clear' : code <= 3 ? 'Cloudy' : code <= 48 ? 'Foggy' : code <= 67 || (code >= 80 && code <= 82) ? 'Rain' : code <= 86 ? 'Snow' : 'Storms';
+// One plain thing to do for the kind of warning that is active.
+const ALERT_TIPS = [[/tornado/i, 'go to an inside room on the lowest floor.'], [/flood/i, 'never walk or drive through water.'], [/wind/i, 'bring in loose items and charge your phone.'],
+  [/thunderstorm/i, 'stay indoors and away from windows.'], [/winter|snow|ice|blizzard|freez/i, 'stay off the roads and keep warm.'], [/heat/i, 'stay cool and drink water.'], [/cold|chill/i, 'cover up and check on each other.']];
+function todayCard() {
+  const day = new Date().toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+  const now = el('span', { className: 'now' }), alert = activeAlerts()[0];
+  const tip = alert && (ALERT_TIPS.find(t => t[0].test(alert.event)) || [0, 'read the warning and follow it.'])[1];
+  const at = nearby();
+  fetch(`https://api.open-meteo.com/v1/forecast?latitude=${at.lat}&longitude=${at.lon}&current=temperature_2m,weather_code&temperature_unit=fahrenheit`, { signal: AbortSignal.timeout(8000) })
+    .then(r => r.json()).then(w => now.replaceChildren(el('strong', { textContent: Math.round(w.current.temperature_2m) + '°' }), ' ' + skyWords(w.current.weather_code)))
+    .catch(() => { now.textContent = 'Weather needs internet.'; });
+  return infoCard('Today · ' + day, alert ? 'alerts' : 'threat', now,
+    alert ? el('span', {}, el('b', { textContent: alert.event + ': ', style: 'color:#f0b350' }), tip) : el('span', { textContent: 'No weather warnings right now.' }));
+}
+function glanceCards() {
+  const lines = data.pulse || PULSE, when = new Date((data.pulseDate || PULSE_DATE) + 'T12:00').toLocaleDateString([], { month: 'short', day: 'numeric' });
+  const link = text => el('span', { className: 'go', textContent: text + ' ›' });
+  const levels = (data.supplies?.levels || []).filter(l => l.days);
+  return el('div', { className: 'stack' }, ...[
+    todayCard(),
+    infoCard('If we have to leave', 'go', el('span', {}, el('b', { textContent: goGroup()[0] }), ' · ' + data.meetingPlace), link('Tap for directions')),
+    levels.length && infoCard('Family supplies', 'supplies', el('span', {}, ...levels.flatMap((l, i) => [i ? ' · ' : '', l.label + ' ', el('b', { textContent: l.days + ' days' })]))),
+    lines.length && infoCard('World Pulse · ' + when, 'threat', ...lines.slice(0, 2).map(x => el('span', { textContent: x })), link('See all'))].filter(Boolean));
+}
 function easyHome() {
   app.replaceChildren(el('div', { className: 'easyhome' },
     el('div', { className: 'top' }, h('h1', 'Family Hub'), offlineBadge()),
     statusBox(), alertBanner(),
     el('a', { className: 'send help big', href: 'tel:911', textContent: 'Call 911' }),
-    textFamily(true), callFirst(),
+    textFamily(true), glanceCards(), callFirst(),
     el('button', { type: 'button', className: 'send nav big', onclick: () => show('go'), textContent: goGroup()[0] }),
     cardsButton(), outageButton(), askButton(),
     button('More help', () => show('more'), 'more'),
