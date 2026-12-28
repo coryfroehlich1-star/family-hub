@@ -267,6 +267,7 @@ function morePage() {
     row('Who to call', 'Family and area numbers', 'emergency/' + at('me')),
     row('Directions and maps', 'Works without signal', 'first'),
     row('Power is out', 'What to do', 'emergency/' + at('s-grid')),
+    powerRow(),
     row('My medical card', 'Stays on your phone', 'card/medical'),
     row('My details', 'Your name, address and family numbers', 'setup'),
     ...learnRows(),
@@ -274,7 +275,7 @@ function morePage() {
     p('Opens a text. Pick who keeps Family Hub up to date, attach your picture, then tap Send.', 'dim'),
     el('a', { className: 'send', href: 'tel:18002221222', textContent: 'Poison Help: 1-800-222-1222' }),
     sizeButton(),
-    el('button', { type: 'button', className: 'quiet', onclick: () => show('captain'), textContent: 'Captains: open full version' })];
+    el('button', { type: 'button', className: 'quiet', onclick: () => show('captain'), textContent: 'Captains: open full version' })].filter(Boolean);
 }
 function captainPage() {
   const code = el('input', { type: 'password', autocomplete: 'off', autocapitalize: 'none', ariaLabel: 'Owner passcode' });
@@ -296,7 +297,7 @@ function home() {
   const sections = {
     Family: [callFirst()],
     Emergency: [outageButton(), cardsButton()],
-    Plans: [askButton(), el('div', { className: 'tiles' }, ...tiles.filter(Boolean))],
+    Plans: [powerRow(), askButton(), el('div', { className: 'tiles' }, ...tiles.filter(Boolean))],
     News: [...worldPulse(), ...learnRows()],
   };
   const panel = el('div', { className: 'stack' });
@@ -1376,6 +1377,39 @@ function statusBox() {
 // A phone left open shows a fresh reading when it is picked up again.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && data && page === 'home' && store.get('me')) home(); });
 
+// ---- power and water plan ----
+// The wording and numbers come from the family's locked content; only the layout is here.
+function powerPage() {
+  const plan = data.powerWater;
+  if (!plan) return [header('Power and water'), p('Not added yet.', 'dim')];
+  const box = (title, note) => el('div', { style: 'border:2px solid #8fc0f0;border-radius:12px;padding:10px 12px;text-align:center' },
+    el('b', { textContent: title, style: 'display:block' }), el('span', { textContent: note, className: 'dim' }));
+  const flow = steps => el('div', { style: 'display:flex;flex-direction:column;gap:4px' },
+    ...steps.flatMap(([title, note], i) => [i ? el('div', { textContent: '↓', style: 'text-align:center;color:#8fc0f0', ariaHidden: 'true' }) : null, box(title, note)]).filter(Boolean));
+  const list = lines => lines.map(t => p('• ' + t));
+  const top = Math.max(...plan.costs.map(c => c[2]));
+  const money = n => '$' + n.toLocaleString('en-US');
+  const bar = ([name, low, high]) => el('div', { style: 'margin:10px 0' },
+    el('div', { style: 'display:flex;justify-content:space-between;gap:8px' }, h('b', name), h('span', `${money(low)} – ${money(high)}`)),
+    el('div', { className: 'bar' }, el('i', { style: `width:${high / top * 100}%` })));
+  const ticks = store.get('ticks', {});
+  const step = (text, i) => {
+    const id = 'power/' + i;
+    const tick = el('input', { type: 'checkbox', checked: !!ticks[id] });
+    tick.onchange = () => { const t = store.get('ticks', {}); t[id] = tick.checked; store.set('ticks', t); };
+    return el('label', { className: 'tick' }, tick, h('span', text));
+  };
+  return [header('Power and water'), p(plan.intro),
+    el('div', { className: 'pstrip' }, ...plan.facts.map(([big, small]) => el('div', {}, el('b', { textContent: big, style: 'font-size:22px' }), h('span', small)))),
+    card(h('h3', 'Power'), flow(plan.power), h('h3', 'Runs'), ...list(plan.runs), h('h3', 'Stays off'), ...list(plan.off)),
+    card(h('h3', 'Water'), flow(plan.water), ...list(plan.waterNotes)),
+    card(h('h3', 'Safety'), ...list(plan.safety)),
+    card(h('h3', 'Cost'), ...plan.costs.map(bar), p(plan.costNote, 'dim')),
+    card(h('h3', 'Do these in order'), ...plan.steps.map(step)),
+    el('details', {}, el('summary', { textContent: 'What to buy' }), ...plan.buy.flatMap(([title, ...items]) => [h('h3', title), ...list(items)]))];
+}
+const powerRow = () => data.powerWater && row('Power and water plan', '6 months without the grid', 'power');
+
 // ---- moving around ----
 const tabs = ['home', 'go', 'supplies', 'me'];
 let trail = [];
@@ -1420,6 +1454,7 @@ function show(next) {
   else if (page === 'setup') setup();
   else if (page === 'home') home();
   else if (page === 'go') app.replaceChildren(...goPage());
+  else if (page === 'power') app.replaceChildren(...powerPage());
   else if (page === 'more') app.replaceChildren(...morePage());
   else if (page === 'captain') app.replaceChildren(...captainPage());
   else if (page === 'me') app.replaceChildren(...mePage());

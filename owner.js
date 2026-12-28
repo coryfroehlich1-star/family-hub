@@ -107,6 +107,7 @@ function section(key, from = data) {
   if (kind === 'checkin') return from.checkin || [];
   if (kind === 'roster') return from.roster || [];
   if (kind === 'pulse') return from.pulse || PULSE;
+  if (kind === 'power') return [from.powerWater ? JSON.stringify(from.powerWater) : ''];
   if (name === 'intro') return [from.flyer.intro];
   return from.flyer.sections[+name].slice(1);
 }
@@ -126,6 +127,7 @@ function label(key) {
   if (kind === 'checkin') return 'Who gets check-ins';
   if (kind === 'roster') return 'Names on family status';
   if (kind === 'pulse') return 'World Pulse headlines';
+  if (kind === 'power') return 'Power and water plan';
   return name === 'intro' ? 'Family plan: opening' : 'Family plan: ' + data.flyer.sections[+name][0];
 }
 const number = s => parseFloat(String(s).replace(/,/g, ''));
@@ -147,6 +149,7 @@ function applyDraft(target) {
     } else if (kind === 'links') target.links = lines;
     else if (kind === 'checkin') target.checkin = lines;
     else if (kind === 'roster') target.roster = lines;
+    else if (kind === 'power') target.powerWater = JSON.parse(lines[0]);
     else if (kind === 'pulse') { target.pulse = lines; target.pulseDate = new Date().toLocaleDateString('en-CA'); }
     else if (name === 'intro') target.flyer.intro = lines.join(' ');
     else target.flyer.sections[+name] = [target.flyer.sections[+name][0], ...lines];
@@ -200,6 +203,7 @@ function editMenu() {
     link('Family plan', 'Change the wording or directions', 'edit/flyer'),
     link('Family photos', 'Add the pictures people send you', 'edit/photos'),
     link('Links and videos', 'Add pages and videos for everyone', 'edit/links'),
+    link('Power and water plan', 'Add or update it from a plan file', 'edit/power'),
     link('World Pulse', 'Change the headlines on the family dashboard', 'edit/pulse'),
     link('Who gets check-ins', 'The only people texted by I’m safe and On my way', 'edit/checkin'),
     card(h('h3', changes.length ? `${changes.length} ${changes.length === 1 ? 'change' : 'changes'} not published` : 'Nothing to publish'),
@@ -329,6 +333,21 @@ function editCheckIn() {
         save([...lines, name.value.trim() + ' ' + phone.value.trim()]);
       }, 'light'), note));
 }
+// The plan arrives as a file, so its details are only ever stored locked.
+function editPower() {
+  const note = p(draft()['power:plan'] ? 'Plan file ready. Go back and publish.' : '', 'dim');
+  const file = el('input', { type: 'file', accept: '.json,application/json', ariaLabel: 'Choose the plan file' });
+  file.onchange = async () => {
+    try {
+      const plan = JSON.parse(await file.files[0].text());
+      const listed = ['facts', 'power', 'runs', 'off', 'water', 'waterNotes', 'safety', 'costs', 'steps', 'buy'];
+      if (typeof plan.intro !== 'string' || !listed.every(k => Array.isArray(plan[k]))) throw 0;
+      change('power:plan', [JSON.stringify(plan)]);
+      note.textContent = 'Plan file ready. Go back and publish.';
+    } catch { note.textContent = 'That isn’t a plan file.'; }
+  };
+  app.replaceChildren(back2('Power and water plan', 'edit'), card(h('h3', 'Choose the plan file'), file, note));
+}
 function ownerScreen(next) {
   if (next === 'owner' || !owner) return ownerSignIn();
   const what = next.slice(5);
@@ -340,5 +359,6 @@ function ownerScreen(next) {
   else if (what === 'checkin') editCheckIn();
   else if (what === 'roster') editRoster();
   else if (what === 'pulse') editPulse();
+  else if (what === 'power') editPower();
   else editList(what);
 }
