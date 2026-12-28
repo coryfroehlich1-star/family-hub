@@ -1399,7 +1399,8 @@ const HELP = [
   ['Flushing', 'Flush with no running water', ['Pour a bucket of water fast and straight into the bowl.',
     'Use pool water or rain water, not drinking water.',
     'If drains are backing up, stop. Line a bucket with a trash bag and use that.']],
-  ['No tap water', 'Nothing comes out of the tap', ['Check that the well pump has power.',
+  ['No tap water', 'Nothing comes out of the tap', ['City water may be off. Check with neighbors or the water company.',
+    'If water comes back, boil it until officials say it is safe.',
     'Drink from stored jugs and totes first.',
     'The water heater tank holds water too. Turn off its power or gas before draining it.',
     'Rain and stream water must be filtered and then boiled or treated.']],
@@ -1427,24 +1428,24 @@ const PW_MAPS = {
     ['inlet', 1, 1, 'Inlet box', 'Outdoor socket the generator plugs into. Never plug a generator into a wall outlet.'],
     ['battery', 0, 2, 'Battery', 'Stores the day’s power for night and cloudy days. Keep it indoors: these should not charge below freezing.'],
     ['charger', 1, 2, 'Battery charger', 'Lets the generator refill the battery when the panels fall behind.'],
-    ['inverter', 0, 3, 'Inverter', 'Turns battery power into normal house power. A 240 V well pump needs one that can start it.'],
+    ['inverter', 0, 3, 'Inverter', 'Turns battery power into normal house power. It cannot run a 240 V well pump unless sized for it.'],
     ['grid', 1, 3, 'Power company', 'The normal supply. Off during an outage.'],
     ['switch', 0.5, 4, 'Transfer switch', 'Keeps your power and the power company apart, so line workers are not shocked. An electrician installs it.'],
-    ['house', 0.5, 5, 'Chosen circuits', 'Only what you pick: fridge, freezer, lights, chargers and the well pump.']],
+    ['house', 0.5, 5, 'Chosen circuits', 'Only what you pick: fridge, freezer, lights and chargers.']],
     links: [['panels', 'control'], ['control', 'battery'], ['gen', 'inlet', 'gen'], ['inlet', 'charger', 'gen'], ['charger', 'battery', 'gen'],
       ['battery', 'inverter'], ['inverter', 'switch'], ['grid', 'switch', 'off'], ['switch', 'house']] },
   water: { boxes: [
-    ['well', 0, 0, 'Well and pump', 'The main source. The pump needs power, so the power system has to be able to start it.'],
+    ['well', 0, 0, 'Old well', 'Not proven to work. It is not connected until someone finds it, tests the pump and tests the water.'],
     ['roof', 1, 0, 'Roof and gutters', 'Catch rain. About 0.6 gallons per square foot for each inch of rain, before losses.'],
-    ['tank', 0, 1, 'Pressure tank', 'Holds pumped water so the pump starts less often.'],
+    ['city', 0, 1, 'City water', 'The normal supply. Pressure may not last through a long outage, so fill containers early.'],
     ['flush', 1, 1, 'First-flush pipe', 'Throws away the first dirty water off the roof.'],
-    ['jugs', 0, 2, 'Jugs and totes', 'Your cushion if something breaks. Fill them while water is running, and keep them from freezing.'],
+    ['jugs', 0, 2, 'Jugs and totes', 'Your cushion if the tap stops. Fill them while water is running, and keep them from freezing.'],
     ['barrels', 1, 2, 'Rain barrels', 'Covered and screened. Drain or protect them before a hard freeze.'],
-    ['filter', 0.5, 3, 'Filter and disinfect', 'Everything you drink goes through this: a filter, then boiling or the right disinfectant.'],
-    ['drink', 0.5, 4, 'Drink and cook', 'Only treated water. It does not remove fuel or chemicals, so test the well.'],
+    ['filter', 0.5, 3, 'Filter and disinfect', 'Rain water, and any water in doubt, goes through a filter and then boiling or the right disinfectant.'],
+    ['drink', 0.5, 4, 'Drink and cook', 'Only safe water. Treatment does not remove fuel or chemicals.'],
     ['pool', 0, 5, 'Pool', 'Flushing water only. Never drink it or cook with it.'],
     ['toilet', 1, 5, 'Toilets', 'Pour a bucket into the bowl to flush.']],
-    links: [['well', 'tank'], ['tank', 'jugs'], ['jugs', 'filter'], ['roof', 'flush'], ['flush', 'barrels'], ['barrels', 'filter'],
+    links: [['city', 'jugs'], ['jugs', 'filter'], ['roof', 'flush'], ['flush', 'barrels'], ['barrels', 'filter'],
       ['filter', 'drink'], ['pool', 'toilet', 'off']] },
 };
 function schematic(kind) {
@@ -1478,7 +1479,7 @@ function schematic(kind) {
 function powerPage() {
   const plan = data.powerWater;
   if (!plan || plan.v !== 2) return [header('Power and water'), p(plan ? 'Load the newest plan file.' : 'Not added yet.', 'dim')];
-  const s = { tab: 'power', summer: false, well: true, rainOn: true, qty: {}, ...plan.start, ...store.get('pw', {}) };
+  const s = { tab: 'power', summer: false, city: true, oldWell: false, rainOn: true, qty: {}, ...plan.start, ...store.get('pw', {}) };
   const save = () => store.set('pw', s);
   const num = (n, d = 0) => n.toLocaleString('en-US', { maximumFractionDigits: d });
   const div = (cls, ...kids) => el('div', { className: cls }, ...kids);
@@ -1486,7 +1487,7 @@ function powerPage() {
   const page = div('pw');
   const qty = l => s.qty[l[0]] ?? l[3];
   const gallons = () => s.people * s.level;
-  const pumpKwh = () => s.well ? gallons() * PW.perGallon : 0;
+  const pumpKwh = () => s.oldWell ? gallons() * PW.perGallon : 0;
   const need = () => plan.loads.reduce((t, l) => t + l[2] * qty(l), pumpKwh());
   const perPanel = () => PW.open[+s.summer] - (PW.open[+s.summer] - PW.shaded[+s.summer]) * s.shade / 100;
   const made = () => s.panels * perPanel();
@@ -1553,8 +1554,8 @@ function powerPage() {
       const max = Math.max(n, m);
       use.set(n, max, num(n, 1) + ' kWh'); make.set(m, max, num(m, 1) + ' kWh');
       fix.hidden = ok; fix.textContent = `Fix it: ${panelsNeeded()} panels, ${batteriesNeeded()} batteries`;
-      pump.textContent = s.well ? `Well pump adds ${num(pumpKwh(), 2)} kWh, set by your water use. A 240 V pump needs a bigger inverter: have an electrician check.` : 'Well pump is off.';
-      const extra = s.well ? [1000, 2500] : [0, 0];
+      pump.textContent = s.oldWell ? `Old well pump adds about ${num(pumpKwh(), 2)} kWh. A 240 V pump needs a bigger inverter: have an electrician check.` : 'City water needs no pump here. The old well is not counted until it is tested.';
+      const extra = s.oldWell ? [1000, 2500] : [0, 0];
       const money = i => '$' + num(2500 + 2000 * i + s.panels * (350 + 100 * i) + s.batteries * (1000 + 200 * i) + extra[i], 0);
       cost.textContent = `Rough power cost: ${money(0)} to ${money(1)}`;
     };
@@ -1573,15 +1574,15 @@ function powerPage() {
     const top = hero(), use = meter('You use', '#e3e3e6'), fall = meter('Rain brings', '#5aa7f0'), backup = text('pw-small', ''), pipes = schematic('water');
     live = () => {
       const g = gallons(), r = rain(), days = g ? s.stored / g : 0;
-      const ok = s.well ? powerOk() : r >= g;
-      const title = s.well ? (ok ? 'Holds while the well works' : 'Fix power so the well runs') : (ok ? 'Rain covers it on average' : 'Runs out without the well');
-      top.set(s.well ? (ok ? 1 : 0.5) : r / (g || 1), num(g), 'gallons a day', ok, title,
+      const well = s.oldWell && powerOk(), ok = s.city || well || r >= g;
+      const title = s.city ? 'City water is covering it' : well ? 'Old well is covering it' : ok ? 'Rain covers it on average' : 'Stored water will run out';
+      top.set(s.city || well ? 1 : r / (g || 1), num(g), 'gallons a day', ok, title,
         `Stored water alone lasts ${num(days)} days.`, ok ? '#5aa7f0' : '#f0b350');
-      pipes.set({ well: s.well ? 'working' : 'not available', barrels: s.rainOn ? `${num(r)} gal a day` : 'off', jugs: `${num(s.stored)} gal`,
+      pipes.set({ well: s.oldWell ? 'tested, working' : 'not tested', city: s.city ? 'running' : 'off', barrels: s.rainOn ? `${num(r)} gal a day` : 'off', jugs: `${num(s.stored)} gal`,
         drink: `${num(g)} gal a day` });
       const max = Math.max(g, r);
       use.set(g, max, num(g) + ' gal'); fall.set(r, max, num(r) + ' gal');
-      backup.textContent = `If the well fails, rain covers ${num(Math.min(100, r / (g || 1) * 100))}% of this.`;
+      backup.textContent = `${s.city ? 'If city water stops' : 'With city water off'}, rain covers ${num(Math.min(100, r / (g || 1) * 100))}% of this.`;
     };
     return [top.node, div('pw-card', use.node, fall.node, backup), pipes.node,
       div('pw-card', h('h3', 'How much'),
@@ -1589,12 +1590,13 @@ function powerPage() {
         choose([[1, 'Drink'], [3, '+ Cook'], [10, '+ Wash']], () => s.level, v => s.level = v),
         p(`${s.level} gallon${s.level > 1 ? 's' : ''} per person a day`, 'dim'),
         stepper('Stored gallons', 'jugs and totes', () => s.stored, v => s.stored = v, 0, 5000, 100)),
-      div('pw-card', h('h3', 'Where it comes from'), h('small', 'Well'),
-        choose([[true, 'Well works'], [false, 'No well']], () => s.well, v => s.well = v),
+      div('pw-card', h('h3', 'Where it comes from'), h('small', 'City water'),
+        choose([[true, 'Running'], [false, 'Off']], () => s.city, v => s.city = v),
+        h('small', 'Old well'), choose([[false, 'Not tested'], [true, 'Tested, works']], () => s.oldWell, v => s.oldWell = v),
         h('small', 'Rain barrels'), choose([[true, 'Collect rain'], [false, 'No rain']], () => s.rainOn, v => s.rainOn = v),
         ...(s.rainOn ? [slider('Roof feeding barrels', 'roof', 200, 3000, 100, v => num(v) + ' sq ft'),
           slider('Rain in a month', 'rain', 0, 6, 0.5, v => v + ' in')] : []),
-        p('Filter and disinfect rain and well water before drinking. Pool water is for flushing only.', 'dim')),
+        p('Filter and disinfect rain water before drinking. Test any well water first. Pool water is for flushing only.', 'dim')),
       ...photos('water')];
   };
 
