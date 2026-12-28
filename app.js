@@ -249,15 +249,16 @@ function glanceCards() {
     levels.length && infoCard('Family supplies', 'supplies', el('span', {}, ...levels.flatMap((l, i) => [i ? ' · ' : '', l.label + ' ', el('b', { textContent: l.days + ' days' })]))),
     lines.length && infoCard('World Pulse · ' + when, 'threat', ...lines.slice(0, 2).map(x => el('span', { textContent: x })), link('See all'))].filter(Boolean));
 }
+// The family's home: status, calls, needs, today, then everything else.
 function easyHome() {
+  const tile = (text, onclick) => el('button', { type: 'button', className: 'tile', onclick }, el('b', { textContent: text }));
   app.replaceChildren(el('div', { className: 'easyhome' },
     el('div', { className: 'top' }, h('h1', 'Family Hub'), offlineBadge()),
     statusBox(), alertBanner(),
-    el('a', { className: 'send help big', href: 'tel:911', textContent: 'Call 911' }),
-    textFamily(true), needGrid(), resourcesButton(), glanceCards(), callFirst(),
-    el('button', { type: 'button', className: 'send nav big', onclick: () => show('go'), textContent: goGroup()[0] }),
-    cardsButton(), outageButton(), askButton(),
-    button('More help', () => show('more'), 'more'),
+    el('div', { className: 'pair' }, el('a', { className: 'send help', href: 'tel:911', textContent: 'Call 911' }), callFirst()),
+    textFamily(true), ...[store.get('outage') && outageButton()].filter(Boolean), needGrid(), glanceCards(),
+    el('div', { className: 'tiles more4' }, tile('🆘 Emergency cards', () => show('cards')), tile('📚 Resources', () => show('resources')),
+      tile('🔍 Ask', () => show('ask')), tile('More help', () => show('more'))),
     bioCard()));
 }
 function morePage() {
@@ -1358,6 +1359,7 @@ function statusBox() {
       ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     const blind = s.net === null && s.health === null && s.disaster === null;
     box.to = blind ? 'outage' : 'threat';
+    box.classList.toggle('blind', blind);
     box.style.borderColor = color;
     box.replaceChildren(
       el('b', { textContent: blind ? 'No current reading' : head, style: 'color:' + color }), el('span', { textContent: blind ? 'No signal? Tap for the outage plan.' : why }),

@@ -373,7 +373,7 @@ const NEEDS = [
 ];
 // Three more needs, placed before Reach family.
 NEEDS.splice(5, 0,
-  ['power', '🔦 Power out', ['Flashlights, not candles.', 'Keep fridge and freezer closed. Note the time.', 'Turn on battery saver on every phone.', 'Unplug electronics. Leave one light switched on to show power is back.'], [['What to eat first', 'Fridge and freezer timing', 'wild/outage-food'], ['Supplies', 'What we have', 'supplies']]],
+  ['power', '🔦 Power out', ['Flashlights, not candles.', 'Keep fridge and freezer closed. Note the time.', 'Turn on battery saver on every phone.', 'Unplug electronics. Leave one light switched on to show power is back.'], [['Outage plan', 'Track the days and what to do', 'outage'], ['What to eat first', 'Fridge and freezer timing', 'wild/outage-food'], ['Supplies', 'What we have', 'supplies']]],
   ['toilet', '🚽 Toilet and clean', ['If water or sewer is out, don’t keep flushing.', 'Line a bucket with two trash bags. Cover each use with litter or sawdust.', 'Tie bags closed and keep them away from food, water and children.', 'Wash hands with soap after. Sanitizer if there is no water.'], [['Staying healthy', 'Most sickness can be prevented', 'doctor/6']]],
   ['medicine', '💊 Medicine', ['Gather everyone’s medicine and a written list with doses.', 'Running low: call the pharmacy or doctor before you run out.', 'Someone needs powered medical equipment: go where there is power, or call 911.', 'Wrong or extra dose: call 1-800-222-1222.'], [['My medical card', 'Stays on your phone', 'card/medical'], ['Medicines', 'Use less, use right', 'doctor/5']]],
 );

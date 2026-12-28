@@ -1,4 +1,4 @@
-const CACHE = 'familyhub-d023f54890cc';
+const CACHE = 'familyhub-39d273df8131';
 const FILES = ['./', 'index.html', 'guide.js', 'app.js', 'pics.js', 'owner.js', 'data.json', 'manifest.json', 'icon.png', 'icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
