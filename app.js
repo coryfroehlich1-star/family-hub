@@ -1381,6 +1381,63 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && da
 // The photos, pins, steps and starting settings come from the family's locked content.
 // The sums are general rules of thumb: a 400 W panel on a winter or summer day, a 5 kWh battery, a well pump.
 const PW = { open: [0.75, 1.6], shaded: [0.2, 0.45], battery: 4.6, perGallon: 0.0036 };
+// The two system diagrams. Each box: id, column (0 left, 1 right, 0.5 middle), row, name, what it does.
+const PW_MAPS = {
+  power: { boxes: [
+    ['panels', 0, 0, 'Solar panels', 'Turn daylight into electricity. The main source, with no fuel to run out. Snow and shade cut it fast.'],
+    ['gen', 1, 0, 'Generator', 'Backup for dark weeks. Always outside, at least 20 ft from doors and windows.'],
+    ['control', 0, 1, 'Charge controller', 'Feeds panel power into the battery safely. Some inverters have one built in.'],
+    ['inlet', 1, 1, 'Inlet box', 'Outdoor socket the generator plugs into. Never plug a generator into a wall outlet.'],
+    ['battery', 0, 2, 'Battery', 'Stores the day’s power for night and cloudy days. Keep it indoors: these should not charge below freezing.'],
+    ['charger', 1, 2, 'Battery charger', 'Lets the generator refill the battery when the panels fall behind.'],
+    ['inverter', 0, 3, 'Inverter', 'Turns battery power into normal house power. A 240 V well pump needs one that can start it.'],
+    ['grid', 1, 3, 'Power company', 'The normal supply. Off during an outage.'],
+    ['switch', 0.5, 4, 'Transfer switch', 'Keeps your power and the power company apart, so line workers are not shocked. An electrician installs it.'],
+    ['house', 0.5, 5, 'Chosen circuits', 'Only what you pick: fridge, freezer, lights, chargers and the well pump.']],
+    links: [['panels', 'control'], ['control', 'battery'], ['gen', 'inlet', 'gen'], ['inlet', 'charger', 'gen'], ['charger', 'battery', 'gen'],
+      ['battery', 'inverter'], ['inverter', 'switch'], ['grid', 'switch', 'off'], ['switch', 'house']] },
+  water: { boxes: [
+    ['well', 0, 0, 'Well and pump', 'The main source. The pump needs power, so the power system has to be able to start it.'],
+    ['roof', 1, 0, 'Roof and gutters', 'Catch rain. About 0.6 gallons per square foot for each inch of rain, before losses.'],
+    ['tank', 0, 1, 'Pressure tank', 'Holds pumped water so the pump starts less often.'],
+    ['flush', 1, 1, 'First-flush pipe', 'Throws away the first dirty water off the roof.'],
+    ['jugs', 0, 2, 'Jugs and totes', 'Your cushion if something breaks. Fill them while water is running, and keep them from freezing.'],
+    ['barrels', 1, 2, 'Rain barrels', 'Covered and screened. Drain or protect them before a hard freeze.'],
+    ['filter', 0.5, 3, 'Filter and disinfect', 'Everything you drink goes through this: a filter, then boiling or the right disinfectant.'],
+    ['drink', 0.5, 4, 'Drink and cook', 'Only treated water. It does not remove fuel or chemicals, so test the well.'],
+    ['pool', 0, 5, 'Pool', 'Flushing water only. Never drink it or cook with it.'],
+    ['toilet', 1, 5, 'Toilets', 'Pour a bucket into the bowl to flush.']],
+    links: [['well', 'tank'], ['tank', 'jugs'], ['jugs', 'filter'], ['roof', 'flush'], ['flush', 'barrels'], ['barrels', 'filter'],
+      ['filter', 'drink'], ['pool', 'toilet', 'off']] },
+};
+function schematic(kind) {
+  const { boxes, links } = PW_MAPS[kind], at = {};
+  for (const b of boxes) at[b[0]] = { x: 6 + b[1] * 178, y: 6 + b[2] * 92 };
+  const color = kind === 'power' ? '#f0b350' : '#5aa7f0';
+  const paths = links.map(([from, to, type]) => {
+    const a = at[from], b = at[to], x1 = a.x + 75, x2 = b.x + 75;
+    const d = a.y === b.y ? (a.x > b.x ? `M${a.x} ${a.y + 30}H${b.x + 150}` : `M${a.x + 150} ${a.y + 30}H${b.x}`)
+      : `M${x1} ${a.y + 60}V${a.y + 76}H${x2}V${b.y}`;
+    return `<path class="pw-wire" d="${d}" stroke="${type === 'gen' ? '#ff7a80' : type === 'off' ? '#6b7079' : color}"/>`;
+  }).join('');
+  const nodes = boxes.map(([id, , , name]) => `<g class="pw-node" data-n="${id}" tabindex="0" role="button" aria-label="${name}">`
+    + `<rect x="${at[id].x}" y="${at[id].y}" width="150" height="60" rx="14"/>`
+    + `<text x="${at[id].x + 75}" y="${at[id].y + 27}">${name}</text><text class="v" data-v="${id}" x="${at[id].x + 75}" y="${at[id].y + 47}"></text></g>`).join('');
+  const bottom = Math.max(...boxes.map(b => at[b[0]].y)) + 66;
+  const art = el('div', { innerHTML: `<svg class="pw-map" viewBox="0 0 340 ${bottom}">${paths}${nodes}</svg>` });
+  const info = el('div', { className: 'pw-info' }, 'Tap any box to see what it does.');
+  const pick = id => {
+    const box = boxes.find(b => b[0] === id);
+    art.querySelectorAll('.pw-node').forEach(n => n.classList.toggle('on', n.dataset.n === id));
+    info.replaceChildren(h('b', box[3]), h('span', box[4]));
+  };
+  art.querySelectorAll('.pw-node').forEach(n => {
+    n.onclick = () => pick(n.dataset.n);
+    n.onkeydown = e => { if (e.key === 'Enter') pick(n.dataset.n); };
+  });
+  return { node: el('div', { className: 'pw-card' }, h('h3', 'How it connects'), art, info),
+    set: values => art.querySelectorAll('[data-v]').forEach(t => { t.textContent = values[t.dataset.v] || ''; }) };
+}
 function powerPage() {
   const plan = data.powerWater;
   if (!plan || plan.v !== 2) return [header('Power and water'), p(plan ? 'Load the newest plan file.' : 'Not added yet.', 'dim')];
@@ -1434,27 +1491,28 @@ function powerPage() {
       set: (v, max, label) => { fill.style.width = (max ? Math.min(100, v / max * 100) : 0) + '%'; value.textContent = label; } };
   };
   const photos = kind => plan.maps.filter(m => m.pins.some(q => q[2] === kind)).map(m => {
-    const pins = m.pins.filter(q => q[2] === kind), info = text('pw-info', 'Tap a number.');
-    const dots = pins.map((q, i) => {
-      const dot = el('button', { type: 'button', className: 'pw-pin', textContent: i + 1, ariaLabel: q[3], style: `left:${q[0]}%;top:${q[1]}%` });
-      dot.onclick = () => { dots.forEach(d => d.classList.toggle('on', d === dot)); info.replaceChildren(h('b', q[3]), h('span', q[4])); };
-      return dot;
-    });
+    const pins = m.pins.filter(q => q[2] === kind);
+    const pick = i => [dots, notes].forEach(set => set.forEach((n, j) => n.classList.toggle('on', i === j)));
+    const dots = pins.map((q, i) => el('button', { type: 'button', className: 'pw-pin', textContent: i + 1, ariaLabel: q[3],
+      style: `left:${q[0]}%;top:${q[1]}%`, onclick: () => pick(i) }));
+    const notes = pins.map((q, i) => el('div', { className: 'pw-note', onclick: () => pick(i) }, h('i', i + 1), el('div', {}, h('b', q[3]), h('span', q[4]))));
     const img = el('img', { src: m.img, alt: m.name, onclick: () => {
       const full = div('full', el('img', { src: m.img, alt: m.name }), button('Close', () => full.remove(), 'light'));
       document.body.append(full);
     } });
-    return div('pw-card pw-photo', h('h3', m.name), div('pw-frame', img, ...dots), info);
+    return div('pw-card pw-photo', h('h3', m.name), div('pw-frame', img, ...dots), ...notes);
   });
 
   const powerTab = () => {
     const top = hero(), use = meter('You use', '#e3e3e6'), make = meter('Panels make', '#f0b350'), cost = text('pw-cost', '');
     const fix = button('', () => { s.panels = Math.min(40, panelsNeeded()); s.batteries = Math.min(12, batteriesNeeded()); save(); draw(); }, 'light');
-    const pump = text('pw-small', '');
+    const pump = text('pw-small', ''), wiring = schematic('power');
     live = () => {
       const n = need(), m = made(), ok = powerOk(), days = s.batteries * PW.battery / (n || 1);
       top.set(n ? Math.min(m / (n * 1.15), s.batteries * PW.battery / (n * 3)) : 1, num(m, 1), 'kWh made a day', ok, ok ? 'Holds indefinitely' : 'Falls short',
         `${num(days, 1)} days on battery with no sun. Goal is 3.`, ok ? '#5fcf8f' : '#f0b350');
+      wiring.set({ panels: `${s.panels} × 400 W`, battery: `${num(s.batteries * 5)} kWh`, gen: 'backup only', grid: 'off in outage',
+        house: `${num(n, 1)} kWh a day` });
       const max = Math.max(n, m);
       use.set(n, max, num(n, 1) + ' kWh'); make.set(m, max, num(m, 1) + ' kWh');
       fix.hidden = ok; fix.textContent = `Fix it: ${panelsNeeded()} panels, ${batteriesNeeded()} batteries`;
@@ -1463,7 +1521,7 @@ function powerPage() {
       const money = i => '$' + num(2500 + 2000 * i + s.panels * (350 + 100 * i) + s.batteries * (1000 + 200 * i) + extra[i], 0);
       cost.textContent = `Rough power cost: ${money(0)} to ${money(1)}`;
     };
-    return [top.node, div('pw-card', use.node, make.node, fix, cost),
+    return [top.node, div('pw-card', use.node, make.node, fix, cost), wiring.node,
       div('pw-card', h('h3', 'Your setup'),
         choose([[false, 'Winter'], [true, 'Summer']], () => s.summer, v => s.summer = v),
         slider('Tree shade', 'shade', 0, 100, 5, v => v + '%'),
@@ -1475,18 +1533,20 @@ function powerPage() {
   };
 
   const waterTab = () => {
-    const top = hero(), use = meter('You use', '#e3e3e6'), fall = meter('Rain brings', '#5aa7f0'), backup = text('pw-small', '');
+    const top = hero(), use = meter('You use', '#e3e3e6'), fall = meter('Rain brings', '#5aa7f0'), backup = text('pw-small', ''), pipes = schematic('water');
     live = () => {
       const g = gallons(), r = rain(), days = g ? s.stored / g : 0;
       const ok = s.well ? powerOk() : r >= g;
       const title = s.well ? (ok ? 'Holds while the well works' : 'Fix power so the well runs') : (ok ? 'Rain covers it on average' : 'Runs out without the well');
       top.set(s.well ? (ok ? 1 : 0.5) : r / (g || 1), num(g), 'gallons a day', ok, title,
         `Stored water alone lasts ${num(days)} days.`, ok ? '#5aa7f0' : '#f0b350');
+      pipes.set({ well: s.well ? 'working' : 'not available', barrels: s.rainOn ? `${num(r)} gal a day` : 'off', jugs: `${num(s.stored)} gal`,
+        drink: `${num(g)} gal a day` });
       const max = Math.max(g, r);
       use.set(g, max, num(g) + ' gal'); fall.set(r, max, num(r) + ' gal');
       backup.textContent = `If the well fails, rain covers ${num(Math.min(100, r / (g || 1) * 100))}% of this.`;
     };
-    return [top.node, div('pw-card', use.node, fall.node, backup),
+    return [top.node, div('pw-card', use.node, fall.node, backup), pipes.node,
       div('pw-card', h('h3', 'How much'),
         stepper('People', 'living here', () => s.people, v => s.people = v, 1, 30),
         choose([[1, 'Drink'], [3, '+ Cook'], [10, '+ Wash']], () => s.level, v => s.level = v),

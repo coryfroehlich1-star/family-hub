@@ -122,5 +122,14 @@ body.big main{zoom:1.22}body.big .calls a{min-width:0;padding:12px 8px}body.big 
 button.pw-pin{position:absolute;transform:translate(-50%,-50%);width:36px;height:36px;min-height:0;padding:0;border-radius:50%;background:#fff;color:#141518;font-weight:800;border:3px solid #141518;box-shadow:0 0 0 2px #fff,0 4px 10px #000a!important}
 button.pw-pin.on{background:#f0b350}button.pw-pin:active{transform:translate(-50%,-50%) scale(.92)}
 .pw-info{margin-top:10px;min-height:44px;color:#a9afb8}.pw-info b{display:block;color:#fff}
+.pw-map{width:100%;display:block}.pw-node{cursor:pointer;outline:none}.pw-node rect{fill:#272a32;stroke:#ffffff33;stroke-width:1.5}
+.pw-node.on rect,.pw-node:focus-visible rect{stroke:#fff;stroke-width:3;fill:#343844}.pw-node text{fill:#fff;font-size:14.5px;font-weight:700;text-anchor:middle}
+.pw-node text.v{fill:#a9afb8;font-size:12.5px;font-weight:400}
+.pw-wire{fill:none;stroke-width:3.5;stroke-dasharray:7 6;animation:pwflow 1s linear infinite}@keyframes pwflow{to{stroke-dashoffset:-13}}
+@media(prefers-reduced-motion:reduce){.pw-wire{animation:none}}
+.pw-photo .pw-frame{margin:0 -12px}
+.pw-note{display:flex;gap:10px;padding:10px 6px;margin-top:4px;border-radius:12px;cursor:pointer}.pw-note.on{background:#ffffff14}
+.pw-note i{flex:none;width:26px;height:26px;border-radius:50%;background:#fff;color:#141518;font-style:normal;font-weight:800;display:grid;place-items:center}
+.pw-note b{display:block;color:#fff}.pw-note span{color:#c3c7ce;font-size:14px}
 .pw ul{margin:0;padding-left:1.2em}.pw li{margin-bottom:6px}
 </style></head><body><main id="app"></main><script src="owner.js"></script><script src="pics.js"></script><script src="guide.js"></script><script src="visuals.js"></script><script src="diagrams.js"></script><script src="app.js"></script></body></html>
