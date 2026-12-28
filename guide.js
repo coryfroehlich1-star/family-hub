@@ -371,11 +371,29 @@ const NEEDS = [
   ['aid', '⛑ First aid', ['Call 911 first.', 'Heavy bleeding: press hard and don’t let up.', 'Poison: call 1-800-222-1222.'], [['Emergency cards', 'CPR, choking, bleeding, with pictures', 'cards'], ['No doctor nearby', 'Home care when help is far', 'doctor']]],
   ['contact', '📱 Reach family', ['Text first. Texts can get through when calls don’t.', 'No signal: go by the check-in times and leave a note.'], [['No signal plan', 'Check-in times, radio, notes', 'nosignal']]],
 ];
+// Three more needs, placed before Reach family.
+NEEDS.splice(5, 0,
+  ['power', '🔦 Power out', ['Flashlights, not candles.', 'Keep fridge and freezer closed. Note the time.', 'Turn on battery saver on every phone.', 'Unplug electronics. Leave one light switched on to show power is back.'], [['What to eat first', 'Fridge and freezer timing', 'wild/outage-food'], ['Supplies', 'What we have', 'supplies']]],
+  ['toilet', '🚽 Toilet and clean', ['If water or sewer is out, don’t keep flushing.', 'Line a bucket with two trash bags. Cover each use with litter or sawdust.', 'Tie bags closed and keep them away from food, water and children.', 'Wash hands with soap after. Sanitizer if there is no water.'], [['Staying healthy', 'Most sickness can be prevented', 'doctor/6']]],
+  ['medicine', '💊 Medicine', ['Gather everyone’s medicine and a written list with doses.', 'Running low: call the pharmacy or doctor before you run out.', 'Someone needs powered medical equipment: go where there is power, or call 911.', 'Wrong or extra dose: call 1-800-222-1222.'], [['My medical card', 'Stays on your phone', 'card/medical'], ['Medicines', 'Use less, use right', 'doctor/5']]],
+);
+// What else to know under each one.
+const NEED_DETAIL = {
+  shelter: [['Go bag', ['Water and food for a day.', 'Medicine and glasses.', 'Flashlight, charger, cash.', 'Warm layers, sturdy shoes.', 'Copies of ID. Diapers or child items.']], ['Stuck in a car', ['Stay with the car.', 'Run the engine about 10 minutes an hour, with the exhaust pipe clear of snow.', 'Turn on the inside light so you can be seen.']]],
+  water: [['No way to boil: use bleach', ['Plain, unscented household bleach only.', '6% bleach: 8 drops per gallon. 8.25% bleach: 6 drops.', 'Cloudy or very cold water: double it.', 'Stir and wait 30 minutes.']], ['Water already in the house', ['Water heater tank.', 'Ice in the freezer.', 'Toilet tank (not the bowl), only if no cleaners are in it, and treat it first.']]],
+  food: [['Feeding young children', ['Soft, small pieces.', 'No whole nuts, whole grapes or hard chunks.', 'Mix formula only with safe water.']]],
+  warmth: [['Cold emergency signs: call 911', ['Shivering, very tired, confused, fumbling hands, slurred speech.', 'Babies: bright red, cold skin and very low energy.', 'Get them warm and dry. Warm the chest and middle first.']], ['Frostbite', ['Numb, white or grayish skin.', 'Do not rub it. Do not walk on frostbitten feet if you can avoid it.']], ['Generator', ['Outdoors only, at least 20 feet from doors, windows and vents.']]],
+  aid: [['Heavy bleeding', ['Press hard with cloth, without lifting to look.', 'Arm or leg that won’t stop: tourniquet 2 to 3 inches above the wound, not on a joint. Note the time.']], ['Burns', ['Cool running water for at least 10 minutes.', 'No ice, butter or creams. Cover loosely.']], ['Not breathing normally', ['Call 911 on speaker and start CPR.', 'Open Emergency cards below for the steps.']]],
+  power: [['Carbon monoxide', ['Never run a generator, grill or camp stove indoors or in a garage.', 'Generator at least 20 feet from doors, windows and vents.', 'Headache, dizziness, nausea or sleepiness: get out and call 911.']], ['Downed lines', ['Stay far away. Treat every line as live. Call 911.']]],
+  toilet: [['Keep well', ['Wash before cooking and eating.', 'Keep one person’s cup and towel their own.', 'Vomiting or diarrhea: give small, frequent sips of safe water.']]],
+  medicine: [['Do ahead of time', ['Keep extra medicine when the pharmacy allows.', 'Write down allergies, conditions and doctors on each medical card.']]],
+  contact: [['Make the message count', ['Say who you are with, where you are, what you need.', 'One text to the out-of-area contact.', 'Keep calls short to save battery.']]],
+};
 const needGrid = () => el('div', {}, el('h2', { textContent: 'Need it now' }), el('div', { className: 'tiles', style: 'grid-template-columns:repeat(3,1fr);margin-top:8px' },
   ...NEEDS.map(([key, name]) => el('button', { type: 'button', className: 'tile', style: 'min-height:64px;padding:8px;text-align:center', onclick: () => show('need/' + key) }, el('b', { textContent: name, style: 'font-size:14px' })))));
 function needPage(key) {
   const [, name, now, more] = NEEDS.find(x => x[0] === key) || NEEDS[0];
-  return [header(name), stepCard('Do this now', now), ...(key === 'aid' || key === 'shelter' ? [el('a', { className: 'send help', href: 'tel:911', textContent: 'Call 911' })] : []), h('h2', 'More'), ...more.map(x => row(...x))];
+  return [header(name), stepCard('Do this now', now), ...(key === 'aid' || key === 'shelter' ? [el('a', { className: 'send help', href: 'tel:911', textContent: 'Call 911' })] : []), ...(NEED_DETAIL[key] || []).map(([t, list]) => lineCard(t, list)), h('h2', 'More'), ...more.map(x => row(...x))];
 }
 
 const WILD_LINKS = { paDcnrCodorusHunting: 'Codorus hunting', paDcnrCodorusFishing: 'Codorus fishing', paDepFishAdvisories: 'PA fish advisories', paStateParkRules: 'State park rules',
