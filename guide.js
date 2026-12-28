@@ -1,0 +1,381 @@
+'use strict';
+/* Resources: one searchable list, plus the wild food field guide (December 2026). */
+const WILD = {
+ "metadata": {
+  "title": "South-Central Pennsylvania Wild Food Field Guide",
+  "location": "South-Central Pennsylvania | Lake Marburg (Codorus State Park)",
+  "edition": "December 2026",
+  "disclaimer": "Learning reference only—not a license, definitive ID key, or substitute for hands-on hunter education. Confirm current regulations and species ID before harvesting. Never eat unknown plants or animals. Wild food supplements stored food; it is not a dependable sole food supply."
+ },
+ "localRules": {
+  "codorusStatePark": {
+   "lakeAreaAcres": 1275,
+   "huntableAcres": 2800,
+   "authorizedImplements": [
+    "shotgun",
+    "air rifle",
+    "muzzleloader",
+    "archery"
+   ],
+   "notes": "Do not assume centerfire rifles are allowed; subject to species and season rules."
+  },
+  "boundariesAndZones": {
+   "noHuntingAreas": [
+    "marina",
+    "swimming pool",
+    "main launch",
+    "designated day-use areas"
+   ],
+   "archeryOnlyAreas": [
+    "some launch areas",
+    "campground"
+   ],
+   "safetyZones": {
+    "firearms": "150 yards from buildings",
+    "archery": "50 yards from buildings",
+    "traps": "At least 50 feet from designated trails, paths, sidewalks, roads, or parking lots"
+   }
+  },
+  "licensesAndRestrictions": [
+   "Obtain required hunting, fishing, and furtaker licenses, species tags, migratory bird permits, and federal duck stamp.",
+   "Verify WMU, season, legal methods, reporting, bag limits, and private land permission.",
+   "Migratory bird hunting is prohibited on Sundays at Codorus.",
+   "Groundhog hunting is prohibited in PA state parks."
+  ],
+  "foragingAccess": {
+   "stateParks": "Reasonable quantities of edible fruit, nuts, berries, and fungi for personal use (excluding protected species); other plant removal generally prohibited without permission.",
+   "stateGameLands": "Berries and mushrooms allowed; other plant removal generally prohibited.",
+   "privateProperty": "Requires landowner permission."
+  }
+ },
+ "huntingAndTrapping": {
+  "fundamentals": [
+   "Complete PA hunter education; never shoot at movement, sound, or unidentified silhouettes.",
+   "Know target and backstop; never shoot toward water, roads, homes, or trails.",
+   "Wear required fluorescent orange; use a full-body fall-arrest harness in elevated stands.",
+   "Do not pursue wounded game onto private land without permission; follow tagging and reporting rules before transport."
+  ],
+  "species": [
+   {
+    "name": "White-tailed Deer",
+    "habitat": "Oak woods, brush, field edges, agricultural areas",
+    "cookTempF": 160,
+    "diseaseRisks": [
+     "Chronic Wasting Disease (CWD) - not destroyed by cooking; check CWD management areas, testing, and carcass transport rules"
+    ],
+    "processingNotes": "Avoid cutting through brain or spinal column. Hang from rated support; remove shoulders, hindquarters, backstraps, tenderloins."
+   },
+   {
+    "name": "Squirrel (Gray & Fox)",
+    "habitat": "Mature hardwoods and mast-producing trees (gray); open woods (fox)",
+    "cookTempF": 160,
+    "diseaseRisks": [],
+    "processingNotes": "Avoid unsafe skyline shots. Check for shot fragments; braise or stew until tender."
+   },
+   {
+    "name": "Eastern Cottontail Rabbit",
+    "habitat": "Brushy field margins, hedgerows, dense cover",
+    "cookTempF": 160,
+    "diseaseRisks": [
+     "Tularemia - wear gloves; discard carcasses with abnormal organ lesions"
+    ],
+    "processingNotes": "Remove entrails without puncturing; divide into hind legs, forelegs, saddle."
+   },
+   {
+    "name": "Groundhog",
+    "habitat": "Burrows, open fields (prohibited in PA state parks)",
+    "cookTempF": 160,
+    "diseaseRisks": [
+     "Parasites and disease - not a priority food"
+    ],
+    "processingNotes": "Lawful private land only; remove hide and viscera promptly."
+   },
+   {
+    "name": "Game Birds (Turkey, Pheasant, Ducks, Geese, Doves)",
+    "habitat": "Woods/openings (turkey), grassy cover (pheasant), Lake Marburg (waterfowl)",
+    "cookTempF": 165,
+    "diseaseRisks": [
+     "Avian influenza - avoid ill/dead birds; keep away from domestic poultry, pets, and children; report unusual mortality"
+    ],
+    "processingNotes": "Codorus has special goose rules and a waterfowl blind lottery. Keep ID parts attached for transport where required."
+   },
+   {
+    "name": "Furbearers (Raccoon, Fox, Beaver, Muskrat)",
+    "habitat": "Woodlands/general (raccoon, fox); waterways (beaver, muskrat)",
+    "cookTempF": 165,
+    "diseaseRisks": [
+     "Rabies",
+     "Raccoon roundworm",
+     "Tularemia (beaver/muskrat)",
+     "Trichinella (freezing is not reliable protection)"
+    ],
+    "processingNotes": "Requires PA furtaker education. Avoid fox meat. Do not handle live trapped animals without training; never use improvised snares."
+   }
+  ],
+  "fieldDressingSteps": [
+   "1. Set up: Confirm lawful harvest/tagging, put on disposable gloves, avoid brain/spinal tissue/feces/fluids, skip abnormal or found-dead animals.",
+   "2. Remove viscera: Make shallow abdominal cut lifting body wall away from organs; remove without puncturing stomach, intestines, or bladder.",
+   "3. Skin and portion: Use shallow cuts, keep hair/dirt off meat, separate at natural joints, trim damaged/contaminated tissue.",
+   "4. Chill: Cool promptly to <= 40°F using clean ice/refrigeration; keep meltwater off meat.",
+   "5. Sanitize: Wash hands, tools, and surfaces; keep raw meat away from ready-to-eat food; use a thermometer; label packages with species, date, and location."
+  ]
+ },
+ "fishing": {
+  "lakeMarburgSpecies": [
+   {
+    "name": "Bluegill & Crappie",
+    "method": "Small hooks, worms, small jigs with float near cover/depth changes (beginner-friendly)"
+   },
+   {
+    "name": "Yellow Perch",
+    "method": "Small jigs or worms near bottom"
+   },
+   {
+    "name": "Largemouth Bass",
+    "method": "Soft plastics or moving lures near vegetation/structure",
+    "specialRules": "Big Bass Program: 15-inch minimum, 4 bass combined daily (recheck current rules)"
+   },
+   {
+    "name": "Catfish",
+    "method": "Bottom-fish with lawful bait and sinker"
+   },
+   {
+    "name": "Pike & Muskellunge",
+    "method": "Suitable tackle and long pliers for sharp teeth; higher contaminant concerns"
+   }
+  ],
+  "paddleboardSafety": [
+   "Wear a properly fitted life jacket, check launch permits and weather, stay close to shore.",
+   "Avoid cold water, high winds, and boat traffic; never take a toddler on a fishing paddleboard in hazardous conditions.",
+   "Never assume lake ice is safe; fish from shore when conditions are doubtful."
+  ],
+  "consumptionAdvisory": "PA general advisory: max 1 half-pound sport-fish meal per week; check current Lake Marburg species-specific advisories. Do not treat as an adult-sized allowance for children.",
+  "cleaningAndCooking": {
+   "cookTempF": 145,
+   "storage": "Refrigerate at <= 40°F and use within 1-2 days, or freeze.",
+   "safetyNotes": "Avoid puncturing gallbladder. Remove all bones before serving children. Trimming skin/fat reduces some PCBs but does not remove mercury."
+  }
+ },
+ "foraging": {
+  "identificationRule": "Confirm multiple features (leaves, stems, fruit, habitat, season) using a regional field guide and experienced local forager. Never rely on an app alone. Never taste to identify.",
+  "berriesAndFruits": [
+   {
+    "name": "Blackberries & Raspberries",
+    "season": "Summer",
+    "notes": "Raspberries detach hollow; blackberries retain core."
+   },
+   {
+    "name": "Mulberries",
+    "season": "Early summer",
+    "notes": "Confirm tree; avoid unripe fruit and sap."
+   },
+   {
+    "name": "Wild Strawberries",
+    "season": "Late spring",
+    "notes": "White flowers, seeds on surface; distinguish from mock strawberry."
+   },
+   {
+    "name": "Pawpaw & American Persimmon",
+    "season": "Fall",
+    "notes": "Eat only confirmed ripe pulp; discard seeds and pawpaw skin."
+   },
+   {
+    "name": "Wild Grapes",
+    "season": "Fall",
+    "notes": "Caution: toxic moonseed resembles grapes (crescent-shaped seed). Skip uncertain vines."
+   }
+  ],
+  "nutsAndGreens": [
+   {
+    "name": "Acorns",
+    "season": "Fall",
+    "notes": "Shell, grind, and leach tannins with repeated potable water changes until bitterness is gone before cooking/drying."
+   },
+   {
+    "name": "Black Walnuts & Hickories",
+    "season": "Fall",
+    "notes": "Wear gloves for walnut husks; discard moldy/rancid kernels. Choking hazard for toddlers."
+   },
+   {
+    "name": "Dandelion & Broadleaf Plantain",
+    "season": "Spring",
+    "notes": "Wash and cook young leaves; harvest only where leaf removal is allowed."
+   },
+   {
+    "name": "Garlic Mustard & True Violets",
+    "season": "Spring",
+    "notes": "Confirm ID; avoid roadside, sprayed, or contaminated areas."
+   }
+  ],
+  "avoidWithoutExpertTraining": [
+   "wild onions",
+   "wild carrots",
+   "aquatic roots",
+   "mushrooms"
+  ],
+  "poisonousLookAlikes": [
+   "Poison hemlock & water hemlock (carrot family look-alikes - fatal)",
+   "Death camas (edible bulb look-alike)",
+   "Pokeweed, jimsonweed, nightshade, yew",
+   "Deadly Amanita and other toxic PA mushrooms (can cause delayed symptoms)"
+  ],
+  "avoidSites": [
+   "roadsides",
+   "industrial land",
+   "treated lawns",
+   "agricultural spray drift",
+   "flood deposits",
+   "sewage",
+   "animal feces areas"
+  ],
+  "emergencyContacts": {
+   "poisonControlUS": "1-800-222-1222",
+   "emergency": "911 (collapse, breathing issues, seizures, severe symptoms)",
+   "guidance": "Do not induce vomiting unless instructed. Save a specimen or photo safely."
+  }
+ },
+ "seasonalCalendar": {
+  "marchToMay": "Learn spring greens on permitted land; watch for ticks; fish warming waters; turkey/trout per regulations.",
+  "juneToAugust": "Berries/mulberries ripen; fish early/late in heat with ice; avoid algal blooms and heat illness; study waterfowl ID.",
+  "septemberToNovember": "Acorns, walnuts, hickories, grapes, fall fruits; major hunting seasons; prep coolers, tags, freezer, canning gear.",
+  "decemberToFebruary": "Rely on stored food; some deer/small-game/furbearer seasons open; safe shore fishing only; avoid unsafe ice and cold water.",
+  "planningRule": "Biological windows only—not legal season dates. Weather and mast crops vary yearly."
+ },
+ "preservationAndWater": {
+  "coldStorage": {
+   "fridgeMaxF": 40,
+   "freezerMaxF": 0,
+   "outageRetention": "Unopened fridge ~4 hrs; full unopened freezer ~48 hrs (24 hrs half-full). Safe to refreeze if ice crystals remain or temp <= 40°F."
+  },
+  "pressureCanning": "Required for low-acid foods (meat, fish, most vegetables) using a tested USDA/NCHFP recipe. Boiling-water baths and ordinary pressure cookers are NOT substitutes.",
+  "dryingAndSmoking": "Use tested jerky methods with a pathogen-killing heat step. Smoking alone is not shelf-stable. Improper salt curing, vacuum sealing, or oil packing risks botulism.",
+  "waterTreatment": "Filter cloudy water, then rolling boil for 1 minute (3 minutes above 6,500 ft). Boiling does not remove chemical pollution or algal toxins—avoid bloom-affected water.",
+  "offGridCooking": "Use outdoor-rated camp stoves outdoors away from openings. Never use charcoal grills or generators indoors/garages. Maintain CO alarms and fire extinguishers."
+ },
+ "familySafetyAndKit": {
+  "foodPriorities": "Base calories on stored staples (rice, beans, fats). Game/fish supplement protein; lean meat alone is nutritionally inadequate.",
+  "youngChildren": "No survival rations for toddlers. Remove all fish bones; avoid whole nuts, hard pieces, and whole grapes. Follow pediatric fish/mercury limits. Keep raw game, knives, and firearms inaccessible.",
+  "fieldKit": [
+   "Licenses and tags",
+   "Offline map and compass",
+   "Binoculars",
+   "Fluorescent orange clothing",
+   "First aid kit",
+   "Charged phone",
+   "Headlamp",
+   "Disposable gloves",
+   "Clean knife",
+   "Game bags",
+   "Cooler and ice",
+   "Food thermometer",
+   "Potable water and soap",
+   "Tick repellent",
+   "Life jacket",
+   "Fishing pliers and measuring board"
+  ],
+  "ticksAndExposure": "Use repellent, check skin after outings, remove ticks with fine-tipped tweezers. Seek medical care for fever/rash after bites or animal handling; wash wounds and get urgent care for potential rabies exposure.",
+  "practicePlan": [
+   "Start with shore fishing and safe filleting",
+   "Complete PA hunter and furtaker education",
+   "Process a deer with an experienced mentor",
+   "Join a guided local plant ID walk",
+   "Practice safe pressure canning before an outage"
+  ]
+ },
+ "references": {
+  "verifiedLocal": {
+   "paDcnrCodorusHunting": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/codorus-state-park/hunting",
+   "paDcnrCodorusFishing": "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/codorus-state-park/fishing",
+   "paDepFishAdvisories": "https://www.pa.gov/agencies/dep/programs-and-services/water/clean-water/water-quality/fish-consumption-advisories",
+   "paStateParkRules": "https://www.pacodeandbulletin.gov/secure/pacode/data/017/chapter11/chap11toc.html"
+  },
+  "officialResources": {
+   "paGameCommission": "https://www.pgc.pa.gov",
+   "paFishAndBoatCommission": "https://www.fishandboat.com",
+   "pennStateExtension": "https://extension.psu.edu",
+   "nchfp": "https://nchfp.uga.edu",
+   "cdc": "https://www.cdc.gov",
+   "foodSafetyGov": "https://www.foodsafety.gov"
+  }
+ }
+};
+
+const wildText = v => typeof v === 'string' ? v : v && typeof v === 'object' ? Object.values(v).map(wildText).join(' ') : String(v);
+const wBullets = list => card(...list.map(x => p('• ' + x)));
+const wTitled = (title, ...kids) => [h('h2', title), ...kids];
+const wFold = (title, ...kids) => el('details', {}, el('summary', { textContent: title }), ...kids.filter(Boolean));
+const { localRules: wRules, huntingAndTrapping: wHunt, fishing: wFish, foraging: wForage, preservationAndWater: wKeep, familySafetyAndKit: wFamily, seasonalCalendar: wCal } = WILD;
+const wZones = wRules.boundariesAndZones, wAccess = wRules.foragingAccess;
+// [key, title, note, source text for search, page builder]
+const WILD_PAGES = [
+  ['rules', 'Local rules', 'Codorus limits, safety zones, licenses', wRules, () => [
+    ...wTitled('Codorus State Park', card(p(`Lake ${wRules.codorusStatePark.lakeAreaAcres} acres · huntable ${wRules.codorusStatePark.huntableAcres} acres`), p('Allowed: ' + wRules.codorusStatePark.authorizedImplements.join(', ')), p(wRules.codorusStatePark.notes, 'dim'))),
+    ...wTitled('No hunting', wBullets(wZones.noHuntingAreas)), ...wTitled('Archery only', wBullets(wZones.archeryOnlyAreas)),
+    ...wTitled('Safety zones', card(p('Firearms: ' + wZones.safetyZones.firearms), p('Archery: ' + wZones.safetyZones.archery), p('Traps: ' + wZones.safetyZones.traps))),
+    ...wTitled('Licenses and limits', wBullets(wRules.licensesAndRestrictions)),
+    ...wTitled('Where you can forage', card(p('State parks: ' + wAccess.stateParks), p('State game lands: ' + wAccess.stateGameLands), p('Private property: ' + wAccess.privateProperty)))]],
+  ['hunting', 'Hunting and field dressing', 'Deer, small game, birds, safe butchering', wHunt, () => [
+    ...wTitled('Safety first', wBullets(wHunt.fundamentals)),
+    ...wTitled('Animals', ...wHunt.species.map(s => wFold(s.name, p('Where: ' + s.habitat), p(`Cook to ${s.cookTempF}°F`), ...s.diseaseRisks.map(x => p('⚠ ' + x)), p(s.processingNotes)))),
+    ...wTitled('Field dressing', card(...wHunt.fieldDressingSteps.map(x => p(x))))]],
+  ['fishing', 'Fishing Lake Marburg', 'What to catch, how, and how much is safe to eat', wFish, () => [
+    card(h('h3', 'Eating limit'), p(wFish.consumptionAdvisory)),
+    ...wTitled('Fish', ...wFish.lakeMarburgSpecies.map(f => card(h('h3', f.name), p(f.method), f.specialRules && p(f.specialRules, 'dim')))),
+    ...wTitled('Cleaning and cooking', card(p(`Cook to ${wFish.cleaningAndCooking.cookTempF}°F`), p(wFish.cleaningAndCooking.storage), p(wFish.cleaningAndCooking.safetyNotes))),
+    ...wTitled('Paddleboard and ice safety', wBullets(wFish.paddleboardSafety))]],
+  ['foraging', 'Foraging', 'Berries, nuts, greens and what to avoid', wForage, () => [
+    card(h('h3', '⚠ Before you pick anything'), p(wForage.identificationRule)),
+    ...wTitled('Deadly look-alikes', wBullets(wForage.poisonousLookAlikes)),
+    ...wTitled('Leave alone without expert training', wBullets(wForage.avoidWithoutExpertTraining)),
+    ...wTitled('Berries and fruit', ...wForage.berriesAndFruits.map(x => wFold(x.name + ' · ' + x.season, p(x.notes)))),
+    ...wTitled('Nuts and greens', ...wForage.nutsAndGreens.map(x => wFold(x.name + ' · ' + x.season, p(x.notes)))),
+    ...wTitled('Do not pick at', wBullets(wForage.avoidSites)),
+    ...wTitled('Poisoning', card(p(wForage.emergencyContacts.guidance)), el('a', { className: 'send', href: 'tel:18002221222', textContent: 'Poison Control: 1-800-222-1222' }), el('a', { className: 'send help', href: 'tel:911', textContent: 'Call 911' }), p(wForage.emergencyContacts.emergency, 'dim'))]],
+  ['seasons', 'Season by season', 'What to do each part of the year', wCal, () => [
+    card(h('h3', 'March to May'), p(wCal.marchToMay)), card(h('h3', 'June to August'), p(wCal.juneToAugust)),
+    card(h('h3', 'September to November'), p(wCal.septemberToNovember)), card(h('h3', 'December to February'), p(wCal.decemberToFebruary)), p(wCal.planningRule, 'dim')]],
+  ['preserving', 'Keeping food and water safe', 'Power outage, canning, boiling water', wKeep, () => [
+    card(h('h3', 'Fridge and freezer'), p(`Fridge ${wKeep.coldStorage.fridgeMaxF}°F or colder, freezer ${wKeep.coldStorage.freezerMaxF}°F.`), p(wKeep.coldStorage.outageRetention)),
+    card(h('h3', 'Water'), p(wKeep.waterTreatment)), card(h('h3', 'Cooking without power'), p(wKeep.offGridCooking)),
+    card(h('h3', 'Canning'), p(wKeep.pressureCanning)), card(h('h3', 'Drying and smoking'), p(wKeep.dryingAndSmoking))]],
+  ['kit', 'Field kit and family safety', 'Packing list, kids, ticks, practice plan', wFamily, () => [
+    card(h('h3', 'Young children'), p(wFamily.youngChildren)), card(h('h3', 'Food first'), p(wFamily.foodPriorities)),
+    ...wTitled('Field kit', wBullets(wFamily.fieldKit)), ...wTitled('Ticks and bites', card(p(wFamily.ticksAndExposure))), ...wTitled('Practice plan', wBullets(wFamily.practicePlan))]],
+];
+const WILD_LINKS = { paDcnrCodorusHunting: 'Codorus hunting', paDcnrCodorusFishing: 'Codorus fishing', paDepFishAdvisories: 'PA fish advisories', paStateParkRules: 'State park rules',
+  paGameCommission: 'PA Game Commission', paFishAndBoatCommission: 'PA Fish and Boat Commission', pennStateExtension: 'Penn State Extension', nchfp: 'Home food preservation (NCHFP)', cdc: 'CDC', foodSafetyGov: 'FoodSafety.gov' };
+
+function wildPage(key) {
+  const found = WILD_PAGES.find(x => x[0] === key);
+  if (found) return [header(found[1]), ...found[4](), p(WILD.metadata.disclaimer, 'dim')];
+  const links = Object.entries({ ...WILD.references.verifiedLocal, ...WILD.references.officialResources })
+    .map(([k, url]) => el('a', { className: 'send', href: url, target: '_blank', rel: 'noopener', textContent: WILD_LINKS[k] || k }));
+  return [header('Wild food guide'), p(WILD.metadata.disclaimer, 'dim'), ...WILD_PAGES.map(x => row(x[1], x[2], 'wild/' + x[0])),
+    h('h2', 'Official websites (need internet)'), ...links];
+}
+
+let looking = '';
+function resourcesPage() {
+  // [title, note, page, extra words to find it by]
+  const groups = [
+    ['In an emergency', [['Emergency cards', 'CPR, choking, bleeding, with pictures', 'cards', 'first aid burn'], ['No signal plan', 'Check-in times, radio, notes', 'nosignal', 'cell tower offline'],
+      ['No doctor nearby', 'Home care when help is far', 'doctor', 'sick fever medicine'], ['Survival basics', 'Priorities, water, warmth, rescue', 'survival', 'shelter fire cold'], ['Threat watch', 'Calm, Watch or Act', 'threat', 'alerts news']]],
+    ['Wild food guide', WILD_PAGES.map(x => [x[1], x[2], 'wild/' + x[0], wildText(x[3])])],
+    ['Learn and print', [['Educate yourself', 'CPR, fire, water and more', 'learn', 'training'], ['Printable guide', 'For the fridge and go-bags', 'guide', 'print paper'], ['Maps', 'Saved on your phone', 'maps', 'directions'], ['Links and videos', 'How-to video and trusted sites', 'links', 'websites']]],
+  ];
+  const list = el('div', { className: 'stack' });
+  const find = el('input', { type: 'text', className: 'find', placeholder: 'Search: fishing, water, ticks…', value: looking, autocomplete: 'off', ariaLabel: 'Search resources' });
+  const draw = () => {
+    looking = find.value;
+    const q = looking.trim().toLowerCase();
+    const out = groups.flatMap(([name, items]) => {
+      const hits = items.filter(x => !q || [x[0], x[1], x[3]].join(' ').toLowerCase().includes(q));
+      return hits.length ? [h('h2', name), ...hits.map(x => row(x[0], x[1], x[2]))] : [];
+    });
+    list.replaceChildren(...(out.length ? out : [p('Nothing matches. Try one word.', 'dim')]));
+  };
+  find.oninput = draw;
+  draw();
+  return [header('Resources'), find, list];
+}
+const resourcesButton = () => el('button', { type: 'button', className: 'send big more', onclick: () => show('resources'), textContent: '📚 Resources' });

@@ -254,7 +254,7 @@ function easyHome() {
     el('div', { className: 'top' }, h('h1', 'Family Hub'), offlineBadge()),
     statusBox(), alertBanner(),
     el('a', { className: 'send help big', href: 'tel:911', textContent: 'Call 911' }),
-    textFamily(true), glanceCards(), callFirst(),
+    textFamily(true), resourcesButton(), glanceCards(), callFirst(),
     el('button', { type: 'button', className: 'send nav big', onclick: () => show('go'), textContent: goGroup()[0] }),
     cardsButton(), outageButton(), askButton(),
     button('More help', () => show('more'), 'more'),
@@ -311,7 +311,7 @@ function home() {
   tabBar.append(...Object.keys(sections).map(name => button(name, () => pick(name))));
   app.replaceChildren(el('div', { className: 'hub' },
     el('div', { className: 'top' }, h('h1', 'Family Hub'), offlineBadge(), temp),
-    statusBox(), alertBanner(), textFamily(), tabBar, panel,
+    statusBox(), alertBanner(), textFamily(), resourcesButton(), tabBar, panel,
     bioCard()));
   pick(sections[store.get('homeTab')] ? store.get('homeTab') : 'Family');
   weather(temp);
@@ -1397,7 +1397,7 @@ window.addEventListener('popstate', () => {
 });
 // A link can ask for one page, such as #threat. The Life Hub app opens pages this way.
 // It opens even on a phone that isn't set up yet; Back then goes to setup.
-const linked = /^(go|supplies|me|more|captain|first|alerts|print|plan|maps|threat|cards|guide|survival|doctor|learn|ask|outage|nosignal|links|setup|card\/[\w-]+|emergency\/\d+)(\/[\w-]+)*$/;
+const linked = /^(go|supplies|me|more|captain|first|alerts|print|plan|maps|threat|cards|guide|survival|doctor|learn|ask|outage|nosignal|links|resources|wild|setup|card\/[\w-]+|emergency\/\d+)(\/[\w-]+)*$/;
 const wantedPage = () => { const x = location.hash.slice(1); return linked.test(x) ? x : ''; };
 // A link naming a page that no longer exists goes Home instead of stopping the app.
 const openLinked = () => { try { if (wantedPage()) show(wantedPage()); } catch { show('home'); } };
@@ -1444,6 +1444,8 @@ function show(next) {
   else if (page === 'outage') { ending = false; app.replaceChildren(...outagePage()); }
   else if (page === 'nosignal') app.replaceChildren(...noSignalPage());
   else if (page === 'links') app.replaceChildren(...linksPage());
+  else if (page === 'resources') app.replaceChildren(...resourcesPage());
+  else if (page.startsWith('wild')) app.replaceChildren(...wildPage(page.split('/')[1]));
   else if (page.startsWith('card/')) app.replaceChildren(...cardPage(page.slice(5)));
   else app.replaceChildren(...emergency(page.split('/')[1]));
   textSize();
