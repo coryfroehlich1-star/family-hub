@@ -1781,6 +1781,13 @@ function drawBar() {
   const on = [page, ...[...trail].reverse()].find(x => tabs.includes(x) && x !== 'home') || 'home';
   const tab = (to, icon, word) => el('button', { type: 'button', className: to === on ? 'on' : '', onclick: () => show(to) }, el('i', { innerHTML: ico(icon) }), word);
   bar.hidden = !store.get('me') || !captain();
+  // Without the bottom bar, these pages need their own way back.
+  if (bar.hidden && page !== 'home' && tabs.includes(page) && ![...app.querySelectorAll('button')].some(b => b.textContent === '‹ Back')) {
+    const out = button('‹ Back', back);
+    out.classList.add('goback');
+    const top = app.querySelector('.top');
+    if (top) top.prepend(out); else app.prepend(el('div', { className: 'top' }, out));
+  }
   bar.replaceChildren(tab('home', 'house', 'Home'), tab('go', 'run', goGroup()[0].replace(/^Go to /, '')), tab('supplies', 'food', 'Supplies'), tab('me', 'person', 'Me'));
 }
 // One spare history entry lets the phone's Back button step back inside the app instead of closing it.
