@@ -348,6 +348,36 @@ function wellPage() {
       fold('Water quality', ...moreOf(WELL_MORE, 'Water quality'), p('Boiling does not remove chemicals. Retest after repairs or flooding.')),
       fold('Upkeep and spares', sub('Schedule'), ...moreOf(WELL_MORE, 'Upkeep schedule'), sub('Spares to keep'), ...moreOf(WELL_MORE, 'Spares to keep')))];
 }
+// Do-it-yourself steps for the shelter and wash stand. The liner and slab are bought as rated parts, never improvised.
+const DIY_ART = (() => {
+  const svg = (h, b) => `<svg viewBox="0 0 320 ${h}" role="img">${b}</svg>`;
+  const t = (x, y, s, c = '#fff') => `<text x="${x}" y="${y}" font-size="13" fill="${c}" text-anchor="middle">${s}</text>`;
+  const r = (x, y, w, h, f, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${more}/>`;
+  const l = (d, c = '#d9a066', w = 6) => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none"/>`;
+  const frame = l('M95 130 V40 H225 V130 Z') + l('M95 85 H225');
+  return {
+    mark: svg(150, r(100, 30, 90, 90, 'none', 'stroke="#f0b350" stroke-width="4" stroke-dasharray="8 6"') + t(145, 80, '4 × 4 ft') + [[100, 30], [190, 30], [100, 120], [190, 120]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#e0555b"/>`).join('') + t(255, 80, 'Stake corners', '#cfd6e0')),
+    base: svg(130, r(0, 74, 320, 56, '#8a6a48') + r(125, 74, 70, 46, '#4a3d2c') + r(105, 62, 110, 12, '#9aa1a8') + r(40, 52, 30, 22, '#d9a066') + r(250, 52, 30, 22, '#d9a066') + t(160, 52, 'slab') + t(160, 104, 'pit') + t(55, 40, 'skid') + t(265, 40, 'skid')),
+    frame: svg(150, frame + t(160, 147, '5 × 5 ft, about 7 ft tall')),
+    close: svg(160, r(95, 45, 130, 95, '#b9834b') + r(135, 62, 50, 78, '#8a5a2b') + l('M80 40 L240 25', '#aab2bc', 12) + l('M213 10 V60', '#222', 9) + t(160, 156, 'Walls, door, roof, screened vent') + t(262, 20, 'vent', '#cfd6e0')),
+    wash: svg(150, l('M100 130 V70 H220 V130') + r(135, 30, 40, 40, '#eef1f4') + l('M150 70 V86', '#4aa8e8', 4) + r(190, 48, 12, 22, '#63c28a') + r(130, 108, 45, 22, '#4b5563') + t(160, 146, 'Water with spigot, soap, catch bucket')),
+  };
+})();
+const diyArt = key => { const box = el('div', { className: 'draw' }); box.innerHTML = DIY_ART[key]; return box; };
+const DIY = [
+  ['Materials list', null, ['Bought as a set: pit liner and a load-rated slab. Do not build these yourself.',
+    'Skids: 2 treated 4×4, 8 ft.', 'Frame: about 20 2×4, 8 ft.', 'Walls and door: about 5 sheets of exterior plywood, 4×8.',
+    'Roof: 3 metal panels, about 6 ft long.', 'Vent: 4 to 6 in pipe, 10 ft, with insect screen.',
+    'Hardware: exterior screws, roofing screws, 2 hinges, inside and outside latches.',
+    'Amounts are estimates. Measure your slab before cutting.']],
+  ['Tools', null, ['Saw, drill and driver, tape measure, level, square, shovel, stakes and string, gloves, eye protection.']],
+  ['Step 1: Mark the spot', 'mark', ['Call 811 before any digging.', 'Stake a 4 × 4 ft square on dry ground, 100 ft or more from water.']],
+  ['Step 2: Dig, liner and slab', 'base', ['Dig from the surface. Never climb in.', 'Set the liner and slab the way their maker says.',
+    'Rest the shelter skids on firm ground beside the pit, unless the slab is rated to carry the shelter too.']],
+  ['Step 3: Build the frame', 'frame', ['Screw a 5 × 5 ft floor frame to the skids.', 'Stand 4 corner posts, front 7 ft, back 6 ft so rain runs off.', 'Add a rail at the middle and the top. Frame the door.']],
+  ['Step 4: Close it in', 'close', ['Screw on the plywood, roof panels and door.', 'Run the vent from the pit up past the roof. Screen the top.', 'Seal gaps where insects could get in.']],
+  ['Step 5: Wash stand', 'wash', ['Build a small table beside the door.', 'Set a water container with a spigot on it, with soap and a towel.', 'Catch the used water and pour it out away from the well and pit.']],
+];
 function toiletPage() {
   return [header('Emergency pit toilet'), warn('⚠️ Before digging: check the soil, the groundwater depth and buried lines.', true),
     tiles('Every time', ['🧼 Wash hands', '🧻 Waste and paper only', '🚪 Close the door', '⛔ Never climb in']),
@@ -357,6 +387,7 @@ function toiletPage() {
       fold('Wet ground or poor soil', ...moreOf(TOILET_MORE, 'Wet ground or poor soil'))),
     ...guidePart('2. Build',
       fold('Digging and building', ...paras(['Never go into the hole.', 'Use a proper liner and a load-rated slab. No plywood over an open pit.', 'Stop for seepage, cracks or crumbling walls.']), ...moreOf(TOILET_MORE, 'Digging and building'))),
+    ...guidePart('Do it yourself', ...DIY.map(([title, key, list]) => fold(title, ...(key ? [diyArt(key)] : []), ...paras(list)))),
     ...guidePart('3. Use and close',
       fold('Keeping it clean', ...moreOf(TOILET_MORE, 'Keeping it clean')),
       fold('Closing it', ...moreOf(TOILET_MORE, 'Closing it'))),
