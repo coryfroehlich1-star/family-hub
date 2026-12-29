@@ -457,7 +457,7 @@ let looking = '';
 function resourcesPage() {
   // [title, note, page, extra words to find it by]
   const groups = [
-    ['In an emergency', [['Emergency cards', 'CPR, choking, bleeding, with pictures', 'cards', 'first aid burn'], ['No signal plan', 'Check-in times, radio, notes', 'nosignal', 'cell tower offline'],
+    ['In an emergency', [['Well and pump', 'Safety and how it works, with pictures', 'wellguide', 'water breaker tank pressure generator'], ['Pit toilet', 'Where and how deep, with pictures', 'pittoilet', 'bathroom sanitation waste dig'], ['Emergency cards', 'CPR, choking, bleeding, with pictures', 'cards', 'first aid burn'], ['No signal plan', 'Check-in times, radio, notes', 'nosignal', 'cell tower offline'],
       ['No doctor nearby', 'Home care when help is far', 'doctor', 'sick fever medicine'], ['Survival basics', 'Priorities, water, warmth, rescue', 'survival', 'shelter fire cold'], ['Threat watch', 'Calm, Watch or Act', 'threat', 'alerts news']]],
     ['Wild food guide', WILD_PAGES.map(x => [x[1], x[2], 'wild/' + x[0], wildText(x[3])])],
     ['Learn and print', [['Educate yourself', 'CPR, fire, water and more', 'learn', 'training'], ['Printable guide', 'For the fridge and go-bags', 'guide', 'print paper'], ['Maps', 'Saved on your phone', 'maps', 'directions'], ['Links and videos', 'How-to video and trusted sites', 'links', 'websites']]],

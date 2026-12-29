@@ -290,6 +290,45 @@ function cyberPage() {
       p('2. Turn on the text or app code at sign-in.'),
       p('3. Watch your bank statements. Hang up on surprise calls asking for codes.'))];
 }
+// ---- well and pit toilet guides ----
+// Our own drawings (fixed text only), so they work with no signal. No names or addresses: this file is public.
+const DRAW = (() => {
+const T=(x,y,t,s=13,c='#fff',a='middle',w=400)=>`<text x="${x}" y="${y}" font-size="${s}" fill="${c}" text-anchor="${a}" font-weight="${w}">${t}</text>`;
+const R=(x,y,w,h,f,r=4,x2='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${x2}/>`;
+const L=(d,c='#4aa8e8',w=6)=>`<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none"/>`;
+const svg=(h,b)=>`<svg viewBox="0 -16 358 ${h+16}" role="img">${b}</svg>`;
+return {
+  well: svg(300,R(0,110,358,190,'#5a4632',0)+R(48,100,34,190,'#9aa1a8')+R(52,220,26,66,'#4aa8e8',2)+R(58,240,14,36,'#2b2f36')+R(42,90,46,14,'#d9dde2')
+ +L('M65 240 V130 H190 V96')+`<ellipse cx="190" cy="70" rx="34" ry="44" fill="#3b7fb5"/>`+L('M224 80 H330','#c98b5a')+`<circle cx="262" cy="52" r="17" fill="#fff"/>`+L('M262 52 L272 44','#c0392b',3)+L('M262 69 V80','#c98b5a',4)+R(288,40,34,30,'#8d939b')+L('M305 70 V80','#c98b5a',4)
+ +T(65,80,'Well cap')+T(65,208,'Water',12)+T(128,148,'Black pipe',12)+T(190,75,'Tank',13,'#fff','middle',700)+T(262,28,'Gauge',12)+T(305,28,'Switch',12)+T(322,102,'To outlet',12)+T(100,262,'Pump (likely)',12,'#fff','start')),
+  gen: svg(110,R(10,35,70,55,'#7a5b3c')+`<path d="M5 38 L45 8 L85 38Z" fill="#8d939b"/>`+R(280,55,56,35,'#c0392b')+L('M92 72 H268','#f0b350',3)+T(180,62,'20 ft or more',18,'#f0b350','middle',700)+T(45,106,'House',12)+T(308,106,'Outdoors only',12)),
+  site: svg(170,R(0,0,358,170,'#2f3b26',10)+`<circle cx="45" cy="80" r="20" fill="#4aa8e8"/>`+R(285,58,44,48,'#b9834b')+L('M72 80 H278','#f0b350',3)+T(175,68,'at least 100 ft',18,'#f0b350','middle',700)+T(45,125,'Well or water')+T(307,125,'Toilet')+T(179,157,'Dry ground. No flood areas or slopes.',12,'#cfd6c6')),
+  pit: svg(330,R(0,60,358,270,'#8a6a48',0)+R(110,60,140,150,'#e6dccb',0,'stroke="#6f6a64" stroke-width="5"')+R(113,120,134,87,'#7d5a3a',0)+L('M110 120 H250','#c0632b',3).replace('fill="none"','fill="none" stroke-dasharray="9 6"')
+ +R(120,8,120,52,'#b9834b')+`<path d="M110 12 L180 -14 L250 12Z" fill="#8d939b"/>`+R(233,-4,9,66,'#222')+T(180,95,'Keep 2 ft empty',14,'#4a3d2c','middle',700)+T(180,160,'3 ft to fill',15,'#fff','middle',700)+T(180,180,'about 359 gallons',13)+L('M92 60 V210','#fff',2)+T(84,140,'5 ft',15,'#fff','end',700)
+ +R(0,285,358,45,'#2f6f9e',0)+L('M270 210 V283','#f0b350',3)+T(278,252,'5 ft or more',14,'#f0b350','start',700)+T(180,313,'Highest groundwater',13))
+};
+})();
+const drawing = (title, key) => { const c = card(h('h3', title)), box = el('div', { className: 'draw' }); box.innerHTML = DRAW[key]; c.append(box); return c; };
+const tiles = (title, items, red) => card(h('h3', title), el('div', { className: 'gtiles' + (red ? ' red' : '') }, ...items.map(t => el('div', { textContent: t }))));
+const points = (title, lines) => card(h('h3', title), ...lines.map(x => p(x)));
+const warn = (text, amber) => el('div', { className: 'gwarn' + (amber ? ' amber' : ''), textContent: text });
+function wellPage() {
+  return [header('Well and pump'), warn('⛔ Keep the well breaker OFF until a professional checks it. Do not drink untested well water.'),
+    drawing('How it works (typical layout)', 'well'),
+    tiles('Shut it down if', ['⚡ Breaker keeps tripping', '⏱ Runs, but no pressure', '💧 Leaks', '🎈 Tank bulging or pressure high'], true),
+    points('Before anyone uses it', ['Confirm it is separate from city water.', 'Get wiring, tank, pipes and fittings inspected.', 'A contractor restarts it and tests how fast it refills.',
+      'Disinfect, flush and get certified lab results.', 'Do not open electrical boxes, remove pressurized fittings or add air to a rusty tank.']),
+    drawing('Generator', 'gen'), points('Power for the pump', ['Check the pump’s voltage and starting surge.', 'Use a transfer switch. Never backfeed.']),
+    points('Water safety', ['Test for coliform, E. coli, nitrates and local metals.', 'Boiling does not remove chemicals.', 'Retest after repairs or flooding.'])];
+}
+function toiletPage() {
+  return [header('Emergency pit toilet'), warn('⚠️ Before digging: check the soil, the groundwater depth and buried lines.', true),
+    drawing('Where', 'site'), drawing('How deep', 'pit'),
+    points('How long 4 × 4 × 5 ft may last (13 people)', ['If liquid can’t drain: about 10 weeks.', 'If it drains well: maybe 6 months.', 'Rough estimate. Have a second site or a backup.']),
+    points('Digging', ['Never go into the hole.', 'Use a proper liner and a load-rated slab. No plywood over an open pit.', 'Stop for seepage, cracks or crumbling walls.']),
+    tiles('Every time', ['🧼 Wash hands', '🧻 Waste and paper only', '🚪 Close the door', '⛔ Never climb in']),
+    card(h('h3', 'The full checklist'), el('a', { href: 'pit-toilet.jpg', target: '_blank', rel: 'noopener' }, el('img', { src: 'pit-toilet.jpg', className: 'poster', alt: 'Emergency pit toilet checklist, ten steps' })))];
+}
 function easyHome() {
   const tile = (text, onclick) => el('button', { type: 'button', className: 'tile', onclick }, el('b', { textContent: text }));
   app.replaceChildren(el('div', { className: 'easyhome' },
@@ -1743,6 +1782,8 @@ function show(next) {
   else if (page === 'cyber') { app.replaceChildren(...cyberPage()); if (!same) refreshThreat(); }
   else if (page.startsWith('need/')) app.replaceChildren(...needPage(page.split('/')[1]));
   else if (page === 'resources') app.replaceChildren(...resourcesPage());
+  else if (page === 'wellguide') app.replaceChildren(...wellPage());
+  else if (page === 'pittoilet') app.replaceChildren(...toiletPage());
   else if (page.startsWith('wild')) app.replaceChildren(...wildPage(page.split('/')[1]));
   else if (page.startsWith('card/')) app.replaceChildren(...cardPage(page.slice(5)));
   else app.replaceChildren(...emergency(page.split('/')[1]));
