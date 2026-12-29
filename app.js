@@ -308,26 +308,60 @@ return {
  +R(0,285,358,45,'#2f6f9e',0)+L('M270 210 V283','#f0b350',3)+T(278,252,'5 ft or more',14,'#f0b350','start',700)+T(180,313,'Highest groundwater',13))
 };
 })();
-const drawing = (title, key) => { const c = card(h('h3', title)), box = el('div', { className: 'draw' }); box.innerHTML = DRAW[key]; c.append(box); return c; };
 const tiles = (title, items, red) => card(h('h3', title), el('div', { className: 'gtiles' + (red ? ' red' : '') }, ...items.map(t => el('div', { textContent: t }))));
-const points = (title, lines) => card(h('h3', title), ...lines.map(x => p(x)));
 const warn = (text, amber) => el('div', { className: 'gwarn' + (amber ? ' amber' : ''), textContent: text });
+const WELL_MORE = [
+  ['Troubleshooting', ['Pump will not start: breaker, wiring, switch or motor.', 'Runs without water: low water, broken pipe or pump failure.', 'Pressure stalls: leak, worn pump, low water or blockage.',
+    'Rapid cycling: waterlogged tank or failed diaphragm.', 'Pressure falls with no use: leak or failed check valve.', 'Sand, air or cloudy water: sediment, low water or well damage.',
+    'Breaker trips: electrical fault or failing motor.', 'Too much pressure: faulty switch or blocked sensing port.']],
+  ['Pressure tank', ['A sound tank’s air charge is 2 PSI below the pump’s start setting.', '20/40 = 18 PSI. 30/50 = 28. 40/60 = 38. 50/70 = 48.', 'If the tank is rusty, do not add air. Have it inspected.']],
+  ['Water quality', ['Test coliform, E. coli, nitrates, lead, arsenic, iron, manganese, VOCs, pH and hardness.', 'No untested water for drinking, cooking or infants.']],
+  ['Upkeep schedule', ['Monthly: leaks, rust, pressure, cycling.', 'Every 3 months: ground around the well and drainage.', 'Every 6 months: well cap and visible wiring.', 'Yearly: professional inspection, bacteria and nitrate test, backup power.']],
+  ['Spares to keep', ['Gauge, pressure switch, relief valve, hose tap, fittings, drinking-water sealant and hose, containers, leak alarm, manuals.']],
+];
+const TOILET_MORE = [
+  ['Picking the spot', ['At least 100 ft from water. At least 5 ft from the pit bottom to the highest groundwater. These are minimums, not a guarantee.', 'Stay away from flood areas, drainage channels, foundations, septic systems and slopes.', 'Locate buried electric, propane, water and sewer lines.']],
+  ['Digging and building', ['Dig from the surface. Keep dug soil 2 ft or more back, and the machine farther.', 'Raise the slab, divert rain and seal insect gaps.', 'Add a roof, washable seat, screened vent and child-resistant door.']],
+  ['Keeping it clean', ['Water and soap beside it, paper, covered bin and a light.', 'No wipes, diapers, trash, household water or chemicals.', 'Check daily. Stop using it if it moves, floods or leaks.']],
+  ['Closing it', ['Close when the level is 2 ft below ground.', 'Backfill from outside, mound the soil, fence and mark the spot.']],
+  ['Wet ground or poor soil', ['Use watertight above-ground containment with a plan to empty it.', 'Do not dig deeper to get past seepage.']],
+];
+// One short page: the warning and the thing to remember, then numbered sections that open on a tap.
+const fold = (title, ...parts) => el('details', { className: 'drill' }, el('summary', { textContent: title }), ...parts);
+const paras = list => list.map(x => p(x));
+const sub = text => el('h4', { textContent: text });
+const art_ = key => { const box = el('div', { className: 'draw' }); box.innerHTML = DRAW[key]; return box; };
+const guidePart = (name, ...folds) => [h('h2', name), ...folds];
+const moreOf = (list, title) => paras(list.find(x => x[0] === title)[1]);
 function wellPage() {
   return [header('Well and pump'), warn('⛔ Keep the well breaker OFF until a professional checks it. Do not drink untested well water.'),
-    drawing('How it works (typical layout)', 'well'),
     tiles('Shut it down if', ['⚡ Breaker keeps tripping', '⏱ Runs, but no pressure', '💧 Leaks', '🎈 Tank bulging or pressure high'], true),
-    points('Before anyone uses it', ['Confirm it is separate from city water.', 'Get wiring, tank, pipes and fittings inspected.', 'A contractor restarts it and tests how fast it refills.',
-      'Disinfect, flush and get certified lab results.', 'Do not open electrical boxes, remove pressurized fittings or add air to a rusty tank.']),
-    drawing('Generator', 'gen'), points('Power for the pump', ['Check the pump’s voltage and starting surge.', 'Use a transfer switch. Never backfeed.']),
-    points('Water safety', ['Test for coliform, E. coli, nitrates and local metals.', 'Boiling does not remove chemicals.', 'Retest after repairs or flooding.'])];
+    ...guidePart('1. Understand it',
+      fold('How it works', art_('well'), p('This is a typical layout, not our exact piping.')),
+      fold('Pressure tank', ...moreOf(WELL_MORE, 'Pressure tank'))),
+    ...guidePart('2. Fix it',
+      fold('Before anyone uses it', ...paras(['Confirm it is separate from city water.', 'Get wiring, tank, pipes and fittings inspected.', 'A contractor restarts it and tests how fast it refills.',
+        'Disinfect, flush and get certified lab results.', 'Do not open electrical boxes or remove pressurized fittings.'])),
+      fold('Troubleshooting', ...moreOf(WELL_MORE, 'Troubleshooting'))),
+    ...guidePart('3. Keep it safe',
+      fold('Power and generator', art_('gen'), ...paras(['Check the pump’s voltage and starting surge.', 'Use a transfer switch. Never backfeed.'])),
+      fold('Water quality', ...moreOf(WELL_MORE, 'Water quality'), p('Boiling does not remove chemicals. Retest after repairs or flooding.')),
+      fold('Upkeep and spares', sub('Schedule'), ...moreOf(WELL_MORE, 'Upkeep schedule'), sub('Spares to keep'), ...moreOf(WELL_MORE, 'Spares to keep')))];
 }
 function toiletPage() {
   return [header('Emergency pit toilet'), warn('⚠️ Before digging: check the soil, the groundwater depth and buried lines.', true),
-    drawing('Where', 'site'), drawing('How deep', 'pit'),
-    points('How long 4 × 4 × 5 ft may last (13 people)', ['If liquid can’t drain: about 10 weeks.', 'If it drains well: maybe 6 months.', 'Rough estimate. Have a second site or a backup.']),
-    points('Digging', ['Never go into the hole.', 'Use a proper liner and a load-rated slab. No plywood over an open pit.', 'Stop for seepage, cracks or crumbling walls.']),
     tiles('Every time', ['🧼 Wash hands', '🧻 Waste and paper only', '🚪 Close the door', '⛔ Never climb in']),
-    card(h('h3', 'The full checklist'), el('a', { href: 'pit-toilet.jpg', target: '_blank', rel: 'noopener' }, el('img', { src: 'pit-toilet.jpg', className: 'poster', alt: 'Emergency pit toilet checklist, ten steps' })))];
+    ...guidePart('1. Plan',
+      fold('Where to put it', art_('site'), ...moreOf(TOILET_MORE, 'Picking the spot')),
+      fold('How deep and how long', art_('pit'), ...paras(['4 × 4 × 5 ft, for 13 people:', 'If liquid can’t drain: about 10 weeks.', 'If it drains well: maybe 6 months.', 'Rough estimate. Have a second site or a backup.'])),
+      fold('Wet ground or poor soil', ...moreOf(TOILET_MORE, 'Wet ground or poor soil'))),
+    ...guidePart('2. Build',
+      fold('Digging and building', ...paras(['Never go into the hole.', 'Use a proper liner and a load-rated slab. No plywood over an open pit.', 'Stop for seepage, cracks or crumbling walls.']), ...moreOf(TOILET_MORE, 'Digging and building'))),
+    ...guidePart('3. Use and close',
+      fold('Keeping it clean', ...moreOf(TOILET_MORE, 'Keeping it clean')),
+      fold('Closing it', ...moreOf(TOILET_MORE, 'Closing it'))),
+    ...guidePart('Print or view',
+      fold('Full checklist poster', el('a', { href: 'pit-toilet.jpg', target: '_blank', rel: 'noopener' }, el('img', { src: 'pit-toilet.jpg', className: 'poster', alt: 'Emergency pit toilet checklist, ten steps' }))))];
 }
 function easyHome() {
   const tile = (text, onclick) => el('button', { type: 'button', className: 'tile', onclick }, el('b', { textContent: text }));
