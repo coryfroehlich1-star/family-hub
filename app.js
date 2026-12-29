@@ -811,6 +811,9 @@ const trusted = [
   ['Hands-only CPR', 'https://cpr.heart.org/en/cpr-courses-and-kits/hands-only-cpr'],
   ['Red Cross classes', 'https://www.redcross.org/take-a-class'],
   ['Ready.gov: make a plan', 'https://www.ready.gov/plan'],
+  ['Ready.gov', 'https://www.ready.gov'],
+  ['Off Grid Survival (private blog, not official)', 'https://offgridsurvival.com'],
+  ['The Organic Prepper (private blog, not official)', 'https://www.theorganicprepper.com'],
   ['CDC: safe water in an emergency', 'https://www.cdc.gov/water-emergency/about/index.html'],
 ];
 const learnRows = () => [row('Threat watch', 'Calm, Watch or Act', 'threat'), row('Educate yourself', 'CPR, fire, water and more', 'learn'), row('Links and videos', 'How-to video and trusted sites', 'links')];
