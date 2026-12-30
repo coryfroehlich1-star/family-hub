@@ -1599,7 +1599,7 @@ const HELP = [
   ['Safe water', 'Make water safe to drink', ['Cloudy water: let it settle or pour it through a clean cloth first.',
     'Best: bring it to a rolling boil for 1 minute.',
     'Cannot boil: add 8 drops of 6% unscented bleach to 1 gallon (6 drops if it is 8.25%). Wait 30 minutes.',
-    'Use twice the bleach if the water is cloudy or very cold.',
+    'Cloudy or very cold water: use 16 drops of 6% (12 if 8.25%) per gallon. Wait 30 minutes.',
     'Boiling and bleach do not remove fuel or chemicals. Never drink pool water.']],
   ['Generator', 'Run the generator safely', ['Outside only, at least 20 feet from doors and windows. Never in the garage.',
     'Keep carbon monoxide alarms on inside.',
@@ -1621,7 +1621,9 @@ const HELP = [
 ];
 function helpPage(i) {
   const [, title, lines] = HELP[i] || HELP[0];
-  return [header(title), card(el('ol', { className: 'qh-steps' }, ...lines.map(t => h('li', t)))),
+  const facts = i === 0 && el('div', { className: 'water-facts' }, ...[['1', 'minute', 'rolling boil'], ['8', 'drops', '6% bleach per gallon. 6 if 8.25%'], ['30', 'minutes', 'wait after bleach']]
+    .map(([n, unit, note]) => el('div', {}, el('b', { textContent: n }), el('span', { textContent: unit }), el('small', { textContent: note }))));
+  return [header(title), ...(facts ? [facts] : []), card(el('ol', { className: 'qh-steps' }, ...lines.map(t => h('li', t)))),
     ...(data.powerWater ? [button('Open the power and water plan', () => show('power'), 'light')] : []),
     el('a', { className: 'send help', href: 'tel:911', textContent: 'Call 911' })];
 }
@@ -1761,8 +1763,8 @@ function powerPage() {
     const pump = text('pw-small', ''), wiring = schematic('power');
     live = () => {
       const n = need(), m = made(), ok = powerOk(), days = s.batteries * PW.battery / (n || 1);
-      top.set(n ? Math.min(m / (n * 1.15), s.batteries * PW.battery / (n * 3)) : 1, num(m, 1), 'kWh made a day', ok, ok ? 'Holds indefinitely' : 'Falls short',
-        `${num(days, 1)} days on battery with no sun. Goal is 3.`, ok ? '#5fcf8f' : '#f0b350');
+      top.set(n ? Math.min(days / 3, ok ? 1 : m / (n * 1.15)) : 1, num(days, 1), 'of 3 days', ok, ok ? 'Holds indefinitely' : days < 3 ? 'Need more battery' : 'Need more panels',
+        `${m >= n * 1.15 ? 'A sunny day covers what you use.' : 'A sunny day does not cover what you use.'} With no sun, the battery lasts ${num(days, 1)} days. Plan settings, not a live reading.`, ok ? '#5fcf8f' : '#f0b350');
       wiring.set({ panels: `${s.panels} × 400 W`, battery: `${num(s.batteries * 5)} kWh`, gen: 'backup only', grid: 'off in outage',
         house: `${num(n, 1)} kWh a day` });
       const max = Math.max(n, m);
