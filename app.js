@@ -407,7 +407,7 @@ function easyHome() {
     el('div', { className: 'top' }, h('h1', 'Family Hub'), offlineBadge()),
     statusBox(), alertBanner(),
     el('div', { className: 'pair' }, el('a', { className: 'send help', href: 'tel:911', textContent: 'Call 911' }), callFirst()),
-    textFamily(true), findRow(), cyberCard(), ...[store.get('outage') && outageButton()].filter(Boolean), needGrid(), glanceCards(), foldHelp(),
+    textFamily(true), findRow(), qaButton() || '', cyberCard(), ...[store.get('outage') && outageButton()].filter(Boolean), needGrid(), glanceCards(), foldHelp(),
     el('div', { className: 'tiles more4' }, tile('Emergency cards', () => show('cards')), tile('Resources', () => show('resources')), tile('More help', () => show('more'))),
     bioCard()));
 }
@@ -464,7 +464,7 @@ function home() {
   tabBar.append(...Object.keys(sections).map(name => button(name, () => pick(name))));
   app.replaceChildren(el('div', { className: 'hub' },
     el('div', { className: 'top' }, h('h1', 'Family Hub'), offlineBadge(), temp),
-    statusBox(), alertBanner(), textFamily(), findRow(), cyberCard(), needGrid(), resourcesButton(), foldHelp(), tabBar, panel,
+    statusBox(), alertBanner(), textFamily(), findRow(), cyberCard(), needGrid(), resourcesButton(), qaButton() || '', foldHelp(), tabBar, panel,
     bioCard()));
   pick(sections[store.get('homeTab')] ? store.get('homeTab') : 'Family');
   weather(temp);
@@ -1385,6 +1385,34 @@ function askPage() {
 }
 const askButton = () => button('Ask Family Hub', () => show('ask'), 'ask');
 
+// ---- questions and ideas ----
+// Opens the sender's own email, already addressed. The addresses live only in the locked data.
+const qaButton = () => data.qa?.length && el('button', { type: 'button', onclick: () => show('qa'), textContent: 'Questions & ideas' });
+function qaPage() {
+  const kinds = ['Question', 'Recommendation', 'Improvement'];
+  let kind = kinds[0];
+  const name = el('input', { type: 'text', value: store.get('me')?.name || '', placeholder: 'Your name', autocomplete: 'name' });
+  const text = el('textarea', { placeholder: 'Type here', maxLength: 1500, style: 'min-height:150px' });
+  const note = p('', 'dim');
+  const send = el('a', { className: 'send help', textContent: 'Send' });
+  const chips = el('div', { className: 'chips' });
+  const fill = () => {
+    const from = name.value.trim();
+    send.href = 'mailto:' + data.qa.join(',') + '?subject=' + encodeURIComponent('Family Hub ' + kind.toLowerCase() + (from ? ' from ' + from : ''))
+      + '&body=' + encodeURIComponent(text.value.trim() + (from ? '\n\n' + from : ''));
+  };
+  const draw = () => chips.replaceChildren(...kinds.map(k => el('button', { type: 'button', textContent: (k === kind ? '✓ ' : '') + k, ariaPressed: String(k === kind), onclick: () => { kind = k; draw(); fill(); } })));
+  send.onclick = e => {
+    if (!text.value.trim()) { e.preventDefault(); note.textContent = 'Type your message first.'; return text.focus(); }
+    note.textContent = 'Now tap Send in your email.';
+  };
+  name.oninput = text.oninput = () => { note.textContent = ''; fill(); };
+  draw(); fill();
+  return [header('Questions & ideas'), chips,
+    card(el('label', { className: 'f' }, 'Your name', name), el('label', { className: 'f' }, 'Your message', text)),
+    send, note, p('This opens your email, addressed to ' + data.qa.join(' and ') + '.', 'dim')];
+}
+
 // ---- threat watch ----
 // Public feeds, collected every hour by the repository's scheduled job. Nothing about the family is sent anywhere.
 const THREAT_URL = 'https://raw.githubusercontent.com/coryfroehlich1-star/family-hub/threat-data/threat.json';
@@ -1895,6 +1923,7 @@ function show(next) {
   else if (page === 'links') app.replaceChildren(...linksPage());
   else if (page === 'cyber') { app.replaceChildren(...cyberPage()); if (!same) refreshThreat(); }
   else if (page.startsWith('need/')) app.replaceChildren(...needPage(page.split('/')[1]));
+  else if (page === 'qa' && data.qa?.length) app.replaceChildren(...qaPage());
   else if (page === 'resources') app.replaceChildren(...resourcesPage());
   else if (page === 'wellguide') app.replaceChildren(...wellPage());
   else if (page === 'pittoilet') app.replaceChildren(...toiletPage());
