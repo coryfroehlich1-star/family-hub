@@ -395,15 +395,20 @@ function toiletPage() {
       fold('Full checklist poster', el('a', { href: 'pit-toilet.jpg', target: '_blank', rel: 'noopener' }, el('img', { src: 'pit-toilet.jpg', className: 'poster', alt: 'Emergency pit toilet checklist, ten steps' }))))];
 }
 const foldHelp = () => el('details', { className: 'hfold' }, el('summary', {}, el('span', { className: 'hf' }, el('b', { textContent: 'Quick help' }))), helperCard());
+// The two things people look for most, right under the call buttons.
+const findRow = () => el('div', { className: 'findrow' },
+  el('button', { type: 'button', className: 'inv', onclick: () => { stockTab = 'have'; stockFind = ''; show('supplies'); } },
+    el('span', {}, el('b', { textContent: 'Inventory' }), el('small', { textContent: (data.supplies?.levels || []).filter(l => l.days).map(l => `${l.label} ${l.days} days`).join(' · ') || 'What we have' })),
+    el('i', { textContent: '›' })),
+  button('Ask Family Hub', () => show('ask')));
 function easyHome() {
   const tile = (text, onclick) => el('button', { type: 'button', className: 'tile', onclick }, el('b', { textContent: text }));
   app.replaceChildren(el('div', { className: 'easyhome' },
     el('div', { className: 'top' }, h('h1', 'Family Hub'), offlineBadge()),
     statusBox(), alertBanner(),
     el('div', { className: 'pair' }, el('a', { className: 'send help', href: 'tel:911', textContent: 'Call 911' }), callFirst()),
-    textFamily(true), cyberCard(), ...[store.get('outage') && outageButton()].filter(Boolean), needGrid(), glanceCards(), foldHelp(),
-    el('div', { className: 'tiles more4' }, tile('Emergency cards', () => show('cards')), tile('Resources', () => show('resources')),
-      tile('Ask', () => show('ask')), tile('More help', () => show('more'))),
+    textFamily(true), findRow(), cyberCard(), ...[store.get('outage') && outageButton()].filter(Boolean), needGrid(), glanceCards(), foldHelp(),
+    el('div', { className: 'tiles more4' }, tile('Emergency cards', () => show('cards')), tile('Resources', () => show('resources')), tile('More help', () => show('more'))),
     bioCard()));
 }
 function morePage() {
@@ -435,6 +440,7 @@ function captainPage() {
     card(el('label', { className: 'f' }, 'Owner passcode', code), el('p', {}), button('Open full version', go, 'light'), note)];
 }
 function home() {
+  stockTab = 'need';
   if (!captain()) return easyHome();
   const temp = el('span', { className: 'temp' });
   const tiles = data.groups.map(([name, about, ids], i) => ids[0] !== 'supplies' && !ids.includes('comp-directions') && !ids.includes('s-grid') &&
@@ -458,7 +464,7 @@ function home() {
   tabBar.append(...Object.keys(sections).map(name => button(name, () => pick(name))));
   app.replaceChildren(el('div', { className: 'hub' },
     el('div', { className: 'top' }, h('h1', 'Family Hub'), offlineBadge(), temp),
-    statusBox(), alertBanner(), textFamily(), cyberCard(), needGrid(), resourcesButton(), foldHelp(), tabBar, panel,
+    statusBox(), alertBanner(), textFamily(), findRow(), cyberCard(), needGrid(), resourcesButton(), foldHelp(), tabBar, panel,
     bioCard()));
   pick(sections[store.get('homeTab')] ? store.get('homeTab') : 'Family');
   weather(temp);
