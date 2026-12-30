@@ -539,6 +539,20 @@ const FOOD_WEEKS = [
   [['7 cans chicken, 12.5 oz', 'Nothing marked “keep refrigerated”'], ['8 one-pound boxes dry pasta', 'Not fresh pasta'], ['12 cans carrots, peas or spinach', 'No corn or green beans'], ['12 cans peaches or pears in juice', 'Not glass jars'], ['1 gallon vegetable or canola oil', 'Not olive oil']],
   [['6 cans chicken, 12.5 oz', 'Nothing marked “keep refrigerated”'], ['1 bottle adult multivitamins, 200', 'Not gummies'], ['14 one-pound boxes dry pasta', 'Not fresh pasta'], ['12 cans carrots, peas or spinach', 'No corn or green beans'], ['12 cans peaches or pears in juice', 'Not glass jars']],
 ];
+// Bought once, not weekly: one buy each, as soon as each person can. [what to buy, what to check]
+const GEAR_ROUNDS = [
+  [['2 battery carbon monoxide alarms', '“UL 2034” on the box'], ['1 water barrel, 55 gallon', 'New, food-grade, never held chemicals'], ['1 water barrel, 55 gallon', 'New, food-grade, never held chemicals'], ['Barrel pump, bung wrench, filling hose', 'Hose says “drinking water safe”'], ['1 fire extinguisher, 5 lb', '“ABC” rating']],
+  [['2-burner propane camp stove, tank and hose', 'Fittings match. Outdoors only'], ['Gravity water filter and spare cartridges', 'Removes bacteria and parasites'], ['First aid kit', 'For 10 or more people'], ['6 food-grade 5-gallon buckets with lids', 'Marked food-grade'], ['1 fire extinguisher, 5 lb', '“ABC” rating']],
+];
+function gearList() {
+  return el('details', { className: 'hfold' }, el('summary', {}, el('span', { className: 'hf' }, el('b', { textContent: 'Equipment to buy once' }))),
+    ...GEAR_ROUNDS.map((list, r) => {
+      const text = ['Equipment run: Round ' + (r + 1), ...list.map((l, n) => 'Buyer ' + (n + 1) + ': ' + l[0]), 'Reply when you’ve bought yours.'].join('\n');
+      return el('div', {}, h('h3', r ? 'Round 2: next' : 'Round 1: buy first'),
+        ...list.map(([buy, check], n) => el('div', { className: 'buy' }, h('small', 'Buyer ' + (n + 1)), h('b', buy), h('small', check))),
+        el('a', { className: 'send safe wk', href: 'sms:?&body=' + encodeURIComponent(text), textContent: 'Text round ' + (r + 1) + ' to family' }));
+    }));
+}
 // Only this week shows. It moves on by itself every Monday from Dec 28, 2026.
 function foodWeeks() {
   const now = Math.max(0, Math.min(FOOD_WEEKS.length - 1, Math.floor((Date.now() - new Date(2026, 11, 28)) / 6048e5)));
@@ -548,7 +562,7 @@ function foodWeeks() {
   return [el('div', { className: 'hfold week' }, h('h3', `Buy this week · ${now + 1} of ${FOOD_WEEKS.length}`), ...items(FOOD_WEEKS[now]),
       el('a', { className: 'send safe wk', href: 'sms:?&body=' + encodeURIComponent(text), textContent: 'Text this week to family' })),
     el('details', { className: 'hfold' }, el('summary', {}, el('span', { className: 'hf' }, el('b', { textContent: 'Other weeks' }))), ...rest,
-      p('Skip dented, bulging or rusty cans. Pick dates at least a year out. Check allergies first.', 'dim'))];
+      p('Skip dented, bulging or rusty cans. Pick dates at least a year out. Check allergies first.', 'dim')), gearList()];
 }
 let stockTab = 'need', stockFind = '';
 function supplies(kind, which) {
