@@ -418,6 +418,7 @@ function morePage() {
     row('Directions and maps', 'Works without signal', 'first'),
     row('Power is out', 'What to do', 'emergency/' + at('s-grid')),
     powerRow(),
+    gridRow(),
     row('My medical card', 'Stays on your phone', 'card/medical'),
     row('My details', 'Your name, address and family numbers', 'setup'),
     ...learnRows(),
@@ -447,7 +448,7 @@ function home() {
     el('button', { type: 'button', className: 'tile', onclick: () => show('emergency/' + i) }, el('b', { textContent: name }), el('span', { textContent: about })));
   const sections = {
     Family: [callFirst()],
-    Emergency: [outageButton(), cardsButton()],
+    Emergency: [outageButton(), gridRow(), cardsButton()],
     Plans: [powerRow(), askButton(), el('div', { className: 'tiles' }, ...tiles.filter(Boolean))],
     News: [...worldPulse(), ...learnRows()],
   };
@@ -1844,6 +1845,8 @@ function powerPage() {
 }
 const powerRow = () => data.powerWater && row('Power and water plan', 'Running without the grid, for good', 'power');
 
+const gridRow = () => row('Grid down', 'Blackout checklists, battery, pantry, radio', 'grid');
+
 // ---- moving around ----
 const tabs = ['home', 'go', 'supplies', 'me'];
 let trail = [];
@@ -1874,7 +1877,7 @@ window.addEventListener('popstate', () => {
 });
 // A link can ask for one page, such as #threat. The Life Hub app opens pages this way.
 // It opens even on a phone that isn't set up yet; Back then goes to setup.
-const linked = /^(go|supplies|me|more|captain|first|alerts|print|plan|maps|threat|cards|guide|survival|doctor|learn|ask|outage|nosignal|links|resources|wild|need\/[a-z]+|setup|card\/[\w-]+|emergency\/\d+)(\/[\w-]+)*$/;
+const linked = /^(go|supplies|me|more|captain|first|alerts|print|plan|maps|threat|cards|guide|survival|doctor|learn|ask|outage|grid|nosignal|links|resources|wild|need\/[a-z]+|setup|card\/[\w-]+|emergency\/\d+)(\/[\w-]+)*$/;
 const wantedPage = () => { const x = location.hash.slice(1); return linked.test(x) ? x : ''; };
 // A link naming a page that no longer exists goes Home instead of stopping the app.
 const openLinked = () => { try { if (wantedPage()) show(wantedPage()); } catch { show('home'); } };
@@ -1896,6 +1899,7 @@ function show(next) {
   else if (page === 'home') home();
   else if (page === 'go') app.replaceChildren(...goPage());
   else if (page === 'power') app.replaceChildren(...powerPage());
+  else if (page === 'grid') app.replaceChildren(...gridPage());
   else if (page.startsWith('help/')) app.replaceChildren(...helpPage(+page.slice(5)));
   else if (page === 'more') app.replaceChildren(...morePage());
   else if (page === 'captain') app.replaceChildren(...captainPage());
