@@ -532,6 +532,24 @@ function item(line, split) {
   const at = split ? line.indexOf(': ') : -1;
   return el('div', { className: 'item' }, el('i'), h('span', at > 0 ? line.slice(0, at) : line), at > 0 && h('b', line.slice(at + 2)));
 }
+// Food only. Each week has five buys, one for each of the five buyers. [what to buy, what not to buy]
+const FOOD_WEEKS = [
+  [['25 lb dry pinto beans', 'Not canned'], ['25 lb long-grain white rice', 'Not brown or instant'], ['1 gallon vegetable or canola oil', 'Not olive oil'], ['7 cans chicken, 12.5 oz', 'Nothing marked “keep refrigerated”'], ['1 bottle adult multivitamins, 200', 'Not gummies']],
+  [['25 lb long-grain white rice', 'Not brown or instant'], ['25 lb old-fashioned rolled oats', 'Not flavored packets'], ['1 gallon vegetable or canola oil', 'Not olive oil'], ['6 cans chicken, 12.5 oz', 'Nothing marked “keep refrigerated”'], ['8 one-pound boxes dry pasta', 'Not fresh pasta']],
+  [['7 cans chicken, 12.5 oz', 'Nothing marked “keep refrigerated”'], ['8 one-pound boxes dry pasta', 'Not fresh pasta'], ['12 cans carrots, peas or spinach', 'No corn or green beans'], ['12 cans peaches or pears in juice', 'Not glass jars'], ['1 gallon vegetable or canola oil', 'Not olive oil']],
+  [['6 cans chicken, 12.5 oz', 'Nothing marked “keep refrigerated”'], ['1 bottle adult multivitamins, 200', 'Not gummies'], ['14 one-pound boxes dry pasta', 'Not fresh pasta'], ['12 cans carrots, peas or spinach', 'No corn or green beans'], ['12 cans peaches or pears in juice', 'Not glass jars']],
+];
+// Only this week shows. It moves on by itself every Monday from Dec 28, 2026.
+function foodWeeks() {
+  const now = Math.max(0, Math.min(FOOD_WEEKS.length - 1, Math.floor((Date.now() - new Date(2026, 11, 28)) / 6048e5)));
+  const items = list => list.map(([buy, not], n) => el('div', { className: 'buy' }, h('small', 'Buyer ' + (n + 1)), h('b', buy), h('small', not)));
+  const text = ['Food run: Week ' + (now + 1), ...FOOD_WEEKS[now].map((l, n) => 'Buyer ' + (n + 1) + ': ' + l[0]), 'Reply with your buyer number.'].join('\n');
+  const rest = FOOD_WEEKS.map((list, i) => i !== now && el('div', {}, h('h3', 'Week ' + (i + 1)), ...items(list))).filter(Boolean);
+  return [el('div', { className: 'hfold week' }, h('h3', `Buy this week · ${now + 1} of ${FOOD_WEEKS.length}`), ...items(FOOD_WEEKS[now]),
+      el('a', { className: 'send safe wk', href: 'sms:?&body=' + encodeURIComponent(text), textContent: 'Text this week to family' })),
+    el('details', { className: 'hfold' }, el('summary', {}, el('span', { className: 'hf' }, el('b', { textContent: 'Other weeks' }))), ...rest,
+      p('Skip dented, bulging or rusty cans. Pick dates at least a year out. Check allergies first.', 'dim'))];
+}
 let stockTab = 'need', stockFind = '';
 function supplies(kind, which) {
   const s = data.supplies;
@@ -553,7 +571,7 @@ function supplies(kind, which) {
     const tab = (k, word) => button(word, () => { stockTab = k; draw(); }, stockTab === k ? 'light' : '');
     list.replaceChildren(el('div', { className: 'gauges' }, ...s.levels.map(gauge)),
       el('div', { className: 'seg' }, tab('need', 'Still need'), tab('have', 'What we have')),
-      ...s[stockTab].map((g, i) => category(stockTab, g, i, stockTab === 'need' ? i : s.need.length + i)),
+      ...(stockTab === 'need' ? foodWeeks() : []), ...(stockTab === 'need' ? [h('h2', 'Everything still needed')] : []), ...s[stockTab].map((g, i) => category(stockTab, g, i, stockTab === 'need' ? i : s.need.length + i)),
       p(`For ${s.people} people, as of ${s.asOf}`, 'dim'), card(h('h3', 'About these numbers'), ...s.notes.map(t => p(t, 'dim'))));
   };
   find.oninput = draw;
